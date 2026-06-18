@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Filière Lait — Tableau de Bord Exécutif National</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Segoe+UI&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --navy:#0b2545;--navy2:#13315c;--blue:#134074;--accent:#1f6feb;
+  --green:#0f8a5f;--green-l:#19b27a;--gold:#c9a227;--red:#c23b3b;
+  --bg:#eef2f7;--bg2:#f6f9fc;--card:#ffffff;--ink:#1a2233;--muted:#6b7a90;--line:#e2e8f1;
+  --shadow:0 2px 10px rgba(13,38,76,.06),0 8px 24px rgba(13,38,76,.06);
+  --shadow-h:0 6px 18px rgba(13,38,76,.12),0 16px 40px rgba(13,38,76,.12);
+  --radius:14px;
+  --font:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+/* Police arabe en mode RTL */
+html[dir="rtl"] body,html[dir="rtl"] .font{font-family:"Cairo","Segoe UI",Arial,sans-serif}
+
+/* ---------- LAYOUT ---------- */
+.app{display:flex;min-height:100vh}
+.sidebar{width:252px;background:linear-gradient(170deg,var(--navy),var(--navy2));
+  color:#dbe6f5;position:fixed;top:0;bottom:0;z-index:40;display:flex;flex-direction:column;transition:transform .3s ease}
+html[dir="ltr"] .sidebar{left:0}
+html[dir="rtl"] .sidebar{right:0}
+.brand{padding:22px 22px 18px;border-bottom:1px solid rgba(255,255,255,.08)}
+.brand .logo{width:46px;height:46px;border-radius:11px;background:linear-gradient(135deg,var(--green-l),var(--green));
+  display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 4px 14px rgba(15,138,95,.4);margin-bottom:12px}
+.brand h1{font-size:15px;font-weight:700;color:#fff}
+.brand p{font-size:11.5px;color:#8fa9cc;margin-top:3px}
+.nav{padding:14px 12px;flex:1;overflow-y:auto}
+.nav a{display:flex;align-items:center;gap:11px;padding:11px 14px;border-radius:10px;color:#bcd0ea;
+  text-decoration:none;font-size:13.5px;font-weight:500;margin-bottom:3px;transition:.18s;cursor:pointer}
+.nav a .ic{font-size:16px;width:20px;text-align:center}
+.nav a:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav a.active{background:linear-gradient(90deg,rgba(31,111,235,.32),rgba(31,111,235,.05));color:#fff}
+html[dir="ltr"] .nav a.active{box-shadow:inset 3px 0 0 var(--accent)}
+html[dir="rtl"] .nav a.active{box-shadow:inset -3px 0 0 var(--accent)}
+.side-foot{padding:16px 20px;font-size:11px;color:#7f97b8;border-top:1px solid rgba(255,255,255,.08)}
+
+.main{flex:1;min-width:0}
+html[dir="ltr"] .main{margin-left:252px}
+html[dir="rtl"] .main{margin-right:252px}
+
+/* ---------- TOPBAR ---------- */
+.topbar{position:sticky;top:0;z-index:30;background:rgba(246,249,252,.86);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);padding:13px 28px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.topbar h2{font-size:16px;font-weight:700;color:var(--navy);margin-inline-end:auto}
+.search{position:relative}
+.search input{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 12px;font-size:13px;width:200px;font-family:inherit;transition:.2s}
+html[dir="ltr"] .search input{padding-left:34px}
+html[dir="rtl"] .search input{padding-right:34px}
+.search input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(31,111,235,.12)}
+.search .si{position:absolute;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px}
+html[dir="ltr"] .search .si{left:11px}
+html[dir="rtl"] .search .si{right:11px}
+.tbtn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 13px;font-size:12.5px;
+  font-weight:600;color:var(--blue);cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.18s;font-family:inherit}
+.tbtn:hover{background:var(--blue);color:#fff;border-color:var(--blue)}
+.tbtn.alt:hover{background:var(--green);border-color:var(--green)}
+.lang-switch{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff}
+.lang-switch button{border:none;background:none;padding:8px 14px;font-size:12.5px;font-weight:700;cursor:pointer;color:var(--muted);font-family:inherit;transition:.15s}
+.lang-switch button.on{background:var(--navy);color:#fff}
+.menu-btn{display:none;background:none;border:none;font-size:22px;color:var(--navy);cursor:pointer}
+
+/* ---------- SECTIONS ---------- */
+.content{padding:26px 28px 60px}
+.section{display:none;animation:fade .5s ease}
+.section.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.sec-head{margin-bottom:20px}
+.sec-head .eyebrow{font-size:11px;font-weight:700;letter-spacing:1.5px;color:var(--accent);text-transform:uppercase}
+html[dir="rtl"] .sec-head .eyebrow{letter-spacing:0}
+.sec-head h3{font-size:23px;font-weight:700;color:var(--navy);margin-top:4px}
+.sec-head p{font-size:13.5px;color:var(--muted);margin-top:5px;max-width:780px}
+
+/* ---------- HERO ---------- */
+.hero{background:linear-gradient(135deg,var(--navy) 0%,var(--blue) 55%,#0e5c43 130%);
+  border-radius:20px;padding:46px 44px;color:#fff;position:relative;overflow:hidden;box-shadow:var(--shadow-h)}
+.hero::after{content:"";position:absolute;right:-80px;top:-80px;width:340px;height:340px;border-radius:50%;
+  background:radial-gradient(circle,rgba(25,178,122,.35),transparent 70%)}
+.hero::before{content:"";position:absolute;left:-60px;bottom:-90px;width:280px;height:280px;border-radius:50%;
+  background:radial-gradient(circle,rgba(31,111,235,.3),transparent 70%)}
+.hero-logo{width:60px;height:60px;border-radius:15px;background:rgba(255,255,255,.14);
+  display:flex;align-items:center;justify-content:center;font-size:30px;margin-bottom:20px;border:1px solid rgba(255,255,255,.2)}
+.hero .tag{display:inline-block;background:rgba(255,255,255,.15);padding:5px 13px;border-radius:20px;font-size:11.5px;font-weight:600;letter-spacing:1px;margin-bottom:14px}
+html[dir="rtl"] .hero .tag{letter-spacing:0}
+.hero h1{font-size:33px;font-weight:800;line-height:1.18;max-width:740px;position:relative}
+.hero .sub{font-size:15.5px;color:#cfe0f5;margin-top:12px;max-width:700px;position:relative}
+.hero .resume{margin-top:26px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+  border-radius:13px;padding:18px 22px;max-width:820px;position:relative}
+.hero .resume h4{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:#9fc6f0;margin-bottom:8px}
+html[dir="rtl"] .hero .resume h4{letter-spacing:0}
+.hero .resume p{font-size:13.5px;color:#e6eefb;line-height:1.7}
+.hero-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:26px;position:relative}
+.hero-stats .hs{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:16px}
+.hero-stats .hs .v{font-size:24px;font-weight:800;color:#fff}
+.hero-stats .hs .l{font-size:11.5px;color:#bcd4f0;margin-top:3px}
+
+/* ---------- KPI ---------- */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px;margin-bottom:24px}
+.kpi{background:var(--card);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);border:1px solid var(--line);position:relative;overflow:hidden;transition:.22s}
+.kpi:hover{transform:translateY(-4px);box-shadow:var(--shadow-h)}
+.kpi::before{content:"";position:absolute;top:0;bottom:0;width:4px;background:var(--accent)}
+html[dir="ltr"] .kpi::before{left:0}
+html[dir="rtl"] .kpi::before{right:0}
+.kpi.green::before{background:var(--green)}.kpi.gold::before{background:var(--gold)}.kpi.navy::before{background:var(--navy)}
+.kpi .ic{width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:21px;background:rgba(31,111,235,.1);color:var(--accent)}
+.kpi.green .ic{background:rgba(15,138,95,.1);color:var(--green)}
+.kpi.gold .ic{background:rgba(201,162,39,.13);color:var(--gold)}
+.kpi.navy .ic{background:rgba(11,37,69,.09);color:var(--navy)}
+.kpi .val{font-size:28px;font-weight:800;color:var(--navy);margin-top:14px;letter-spacing:-.5px}
+.kpi .unit{font-size:13px;font-weight:600;color:var(--muted);margin-inline-start:3px}
+.kpi .lbl{font-size:13px;color:var(--muted);margin-top:3px;font-weight:500}
+.kpi .delta{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:6px;margin-top:11px}
+.kpi .delta.up{background:rgba(15,138,95,.12);color:var(--green)}
+.kpi .delta.down{background:rgba(194,59,59,.12);color:var(--red)}
+.kpi .delta.neu{background:rgba(107,122,144,.12);color:var(--muted)}
+
+/* ---------- CARDS ---------- */
+.grid{display:grid;gap:18px;margin-bottom:18px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g-23{grid-template-columns:2fr 1fr}
+.card{background:var(--card);border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.card h4{font-size:14.5px;font-weight:700;color:var(--navy);display:flex;align-items:center;gap:8px}
+.card .csub{font-size:12px;color:var(--muted);margin-top:2px;margin-bottom:14px}
+.card .badge{margin-inline-start:auto;font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:20px;background:rgba(31,111,235,.1);color:var(--accent)}
+.chart-wrap{position:relative;height:300px}
+.chart-wrap.lg{height:360px}
+
+/* ---------- TABLE ---------- */
+.tbl-tools{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.tbl-tools select,.tbl-tools input{border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:12.5px;font-family:inherit;background:#fff}
+.tbl-tools select:focus,.tbl-tools input:focus{outline:none;border-color:var(--accent)}
+.tbl-scroll{overflow-x:auto;border-radius:10px;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}
+thead th{background:var(--navy);color:#fff;text-align:start;padding:11px 14px;font-weight:600;font-size:12px;cursor:pointer;user-select:none;white-space:nowrap;position:sticky;top:0}
+thead th:hover{background:var(--blue)}
+tbody td{padding:10px 14px;border-bottom:1px solid var(--line)}
+tbody tr:nth-child(even){background:var(--bg2)}
+tbody tr:hover{background:rgba(31,111,235,.06)}
+.rank-badge{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;font-size:11px;font-weight:700;background:var(--bg);color:var(--blue)}
+.rank-badge.top{background:var(--gold);color:#fff}
+.mini-bar{height:6px;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--green-l));margin-top:5px}
+html[dir="rtl"] .mini-bar{background:linear-gradient(270deg,var(--accent),var(--green-l))}
+
+/* ---------- INSIGHTS ---------- */
+.insight-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.insight{background:var(--card);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);border:1px solid var(--line);border-top:4px solid var(--accent)}
+.insight.op{border-top-color:var(--green)}.insight.risk{border-top-color:var(--red)}.insight.reco{border-top-color:var(--gold)}
+.insight .ihead{display:flex;align-items:center;gap:10px;margin-bottom:13px}
+.insight .ic{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:19px;background:rgba(31,111,235,.1);color:var(--accent)}
+.insight.op .ic{background:rgba(15,138,95,.1);color:var(--green)}
+.insight.risk .ic{background:rgba(194,59,59,.1);color:var(--red)}
+.insight.reco .ic{background:rgba(201,162,39,.13);color:var(--gold)}
+.insight h4{font-size:15px;font-weight:700;color:var(--navy)}
+.insight ul{list-style:none}
+.insight li{font-size:13px;color:#384556;padding:8px 0;padding-inline-start:22px;position:relative;border-bottom:1px dashed var(--line)}
+.insight li:last-child{border-bottom:none}
+.insight li::before{content:"›";position:absolute;top:7px;color:var(--accent);font-weight:800;font-size:15px}
+html[dir="ltr"] .insight li::before{left:6px}
+html[dir="rtl"] .insight li::before{right:6px;content:"‹"}
+.insight.op li::before{color:var(--green)}.insight.risk li::before{color:var(--red)}
+.insight.reco li::before{color:var(--gold);content:"★";font-size:11px;top:9px}
+.insight li b{color:var(--navy)}
+
+/* ---------- MAP (choroplèthe SVG) ---------- */
+#map{height:430px;border-radius:var(--radius);background:#F2F7FC;overflow:hidden;position:relative}
+.map-legend{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:12px;padding:10px 14px;
+  background:#fff;border:1px solid var(--line);border-radius:10px;font-size:11.5px;color:var(--muted)}
+.map-legend .lg-item{display:flex;align-items:center;gap:6px}
+.map-legend i{display:inline-block;width:14px;height:14px;border-radius:3px}
+.footer{text-align:center;font-size:12px;color:var(--muted);padding:24px;border-top:1px solid var(--line);margin-top:30px}
+@media print{
+  .sidebar,.topbar,.menu-btn,.tbl-tools,.no-print{display:none!important}
+  html[dir] .main{margin:0}
+  .section{display:block!important;page-break-after:always}
+  body{background:#fff}
+}
+@media(max-width:1024px){.g2,.g-23,.hero-stats{grid-template-columns:1fr}}
+@media(max-width:860px){
+  html[dir="ltr"] .sidebar{transform:translateX(-100%)}
+  html[dir="rtl"] .sidebar{transform:translateX(100%)}
+  .sidebar.open{transform:none;box-shadow:0 0 50px rgba(0,0,0,.4)}
+  html[dir] .main{margin:0}
+  .menu-btn{display:block}
+  .hero h1{font-size:24px}
+  .search input{width:130px}
+}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:35}
+.overlay.show{display:block}
+</style>
+</head>
+<body>
+<div class="overlay" id="overlay" onclick="toggleMenu()"></div>
+<div class="app">
+
+  <aside class="sidebar font" id="sidebar">
+    <div class="brand">
+      <div class="logo">🥛</div>
+      <h1 data-fr="Filière Lait — National" data-ar="شعبة الحليب — الوطنية">Filière Lait — National</h1>
+      <p data-fr="Tableau de bord exécutif" data-ar="لوحة القيادة التنفيذية">Tableau de bord exécutif</p>
+    </div>
+    <nav class="nav" id="nav">
+      <a class="active" data-sec="accueil"><span class="ic">🏛️</span> <span data-fr="Accueil" data-ar="الرئيسية">Accueil</span></a>
+      <a data-sec="dashboard"><span class="ic">📊</span> <span data-fr="Tableau de bord" data-ar="لوحة القيادة">Tableau de bord</span></a>
+      <a data-sec="analyse"><span class="ic">📈</span> <span data-fr="Analyse détaillée" data-ar="تحليل مفصّل">Analyse détaillée</span></a>
+      <a data-sec="evolution"><span class="ic">📉</span> <span data-fr="Évolution & Souveraineté" data-ar="التطور والسيادة">Évolution & Souveraineté</span></a>
+      <a data-sec="geo"><span class="ic">🗺️</span> <span data-fr="Analyse géographique" data-ar="التحليل الجغرافي">Analyse géographique</span></a>
+      <a data-sec="compare"><span class="ic">🏆</span> <span data-fr="Analyse comparative" data-ar="التحليل المقارن">Analyse comparative</span></a>
+      <a data-sec="primes"><span class="ic">💰</span> <span data-fr="Primes & Crédit bonifié" data-ar="المنح والقرض المدعّم">Primes & Crédit bonifié</span></a>
+      <a data-sec="benchmark"><span class="ic">🌍</span> <span data-fr="Benchmark international" data-ar="المقارنة الدولية">Benchmark international</span></a>
+      <a data-sec="conclusions"><span class="ic">🎯</span> <span data-fr="Conclusions" data-ar="الخلاصات">Conclusions</span></a>
+    </nav>
+    <div class="side-foot" data-fr="Synthèse nationale · 46 wilayas · 215 laiteries" data-ar="حوصلة وطنية · 46 ولاية · 215 ملبنة">Synthèse nationale · 46 wilayas · 215 laiteries</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar font">
+      <button class="menu-btn" onclick="toggleMenu()">☰</button>
+      <h2 id="topTitle">Vue d'ensemble</h2>
+      <div class="lang-switch no-print">
+        <button id="btnFr" class="on" onclick="setLang('fr')">FR</button>
+        <button id="btnAr" onclick="setLang('ar')">ع</button>
+      </div>
+      <div class="search no-print">
+        <span class="si">🔍</span>
+        <input type="text" id="globalSearch" data-fr-ph="Rechercher une wilaya…" data-ar-ph="ابحث عن ولاية…" placeholder="Rechercher une wilaya…" oninput="globalSearch(this.value)">
+      </div>
+      <button class="tbtn" onclick="window.print()"><span>🖨️</span><span data-fr="Imprimer" data-ar="طباعة">Imprimer</span></button>
+      <button class="tbtn alt" onclick="exportExcel()"><span>⬇️</span><span>Excel</span></button>
+      <button class="tbtn" onclick="exportPDF(event)"><span>📄</span><span>PDF</span></button>
+    </header>
+
+    <div class="content font">
+
+      <!-- ===== ACCUEIL ===== -->
+      <section class="section active" id="accueil">
+        <div class="hero">
+          <div class="hero-logo">🥛</div>
+          <span class="tag" data-fr="SYNTHÈSE NATIONALE · FILIÈRE LAIT" data-ar="حوصلة وطنية · شعبة الحليب">SYNTHÈSE NATIONALE · FILIÈRE LAIT</span>
+          <h1 data-fr="Tableau de Bord Exécutif de la Production Laitière Nationale" data-ar="لوحة القيادة التنفيذية للإنتاج الوطني للحليب">Tableau de Bord Exécutif de la Production Laitière Nationale</h1>
+          <p class="sub" data-fr="Pilotage stratégique de la collecte, de la transformation et de l'intégration du lait cru, et trajectoire vers la souveraineté laitière nationale." data-ar="القيادة الاستراتيجية لجمع الحليب الخام وتحويله وإدماجه، والمسار نحو السيادة الوطنية في مجال الحليب.">Pilotage stratégique de la collecte, de la transformation et de l'intégration du lait cru, et trajectoire vers la souveraineté laitière nationale.</p>
+          <div class="hero-stats">
+            <div class="hs"><div class="v" id="h_qte">—</div><div class="l" data-fr="Litres collectés / an" data-ar="لتر مجمّع / سنة">Litres collectés / an</div></div>
+            <div class="hs"><div class="v" id="h_lait">—</div><div class="l" data-fr="Laiteries actives" data-ar="ملبنة نشطة">Laiteries actives</div></div>
+            <div class="hs"><div class="v" id="h_elev">—</div><div class="l" data-fr="Éleveurs recensés" data-ar="مربٍّ محصى">Éleveurs recensés</div></div>
+            <div class="hs"><div class="v" id="h_vache">—</div><div class="l" data-fr="Vaches laitières" data-ar="بقرة حلوب">Vaches laitières</div></div>
+          </div>
+          <div class="resume">
+            <h4 data-fr="Résumé exécutif" data-ar="ملخص تنفيذي">Résumé exécutif</h4>
+            <p id="resumeText">…</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== DASHBOARD ===== -->
+      <section class="section" id="dashboard">
+        <div class="sec-head">
+          <span class="eyebrow" data-fr="Indicateurs stratégiques" data-ar="المؤشرات الاستراتيجية">Indicateurs stratégiques</span>
+          <h3 data-fr="Tableau de bord exécutif" data-ar="لوحة القيادة التنفيذية">Tableau de bord exécutif</h3>
+          <p data-fr="Synthèse des grandeurs clés : volumes collectés, transformation, intégration industrielle et acteurs mobilisés." data-ar="حوصلة الأرقام الرئيسية: الكميات المجمّعة، التحويل، الإدماج الصناعي والفاعلون المعبّؤون.">Synthèse des grandeurs clés : volumes collectés, transformation, intégration industrielle et acteurs mobilisés.</p>
+        </div>
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="grid g-23">
+          <div class="card">
+            <h4>📊 <span data-fr="Production par wilaya" data-ar="الإنتاج حسب الولاية">Production par wilaya</span> <span class="badge">Top 12</span></h4>
+            <div class="csub" data-fr="Quantité produite annuelle (litres) — wilayas contributrices majeures" data-ar="الكمية المنتجة سنويًا (لتر) — الولايات المساهمة الكبرى">Quantité produite annuelle (litres)</div>
+            <div class="chart-wrap lg"><canvas id="cTop"></canvas></div>
+          </div>
+          <div class="card">
+            <h4>🔗 <span data-fr="Valorisation du lait collecté" data-ar="تثمين الحليب المجمّع">Valorisation du lait collecté</span></h4>
+            <div class="csub" data-fr="Répartition par destination (millions L)" data-ar="التوزيع حسب الوجهة (مليون لتر)">Répartition par destination (millions L)</div>
+            <div class="chart-wrap lg"><canvas id="cValor"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid g2">
+          <div class="card">
+            <h4>🏭 <span data-fr="Concentration de la transformation" data-ar="تركّز التحويل">Concentration de la transformation</span></h4>
+            <div class="csub" data-fr="Part de production des plus grands transformateurs vs reste" data-ar="حصة إنتاج أكبر المحوّلين مقابل الباقي">Part des plus grands transformateurs vs reste</div>
+            <div class="chart-wrap"><canvas id="cConc"></canvas></div>
+          </div>
+          <div class="card">
+            <h4>🥛 <span data-fr="Demi-écrémé : public vs privé" data-ar="الحليب نصف الدسم: عام مقابل خاص">Demi-écrémé : public vs privé</span></h4>
+            <div class="csub" data-fr="Production de lait demi-écrémé par statut de laiterie (millions L)" data-ar="إنتاج الحليب نصف الدسم حسب صفة الملبنة (مليون لتر)">Production demi-écrémé par statut (millions L)</div>
+            <div class="chart-wrap"><canvas id="cDemi"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== ANALYSE ===== -->
+      <section class="section" id="analyse">
+        <div class="sec-head">
+          <span class="eyebrow" data-fr="Profondeur analytique" data-ar="عمق التحليل">Profondeur analytique</span>
+          <h3 data-fr="Analyse détaillée" data-ar="تحليل مفصّل">Analyse détaillée</h3>
+          <p data-fr="Décomposition par taille d'exploitation, productivité et structure de la transformation territoriale." data-ar="تفكيك حسب حجم المستثمرة، الإنتاجية وبنية التحويل الإقليمي.">Décomposition par taille d'exploitation, productivité et structure de la transformation territoriale.</p>
+        </div>
+
+        <div class="grid g2">
+          <div class="card">
+            <h4>📐 <span data-fr="Production par taille d'exploitation" data-ar="الإنتاج حسب حجم المستثمرة">Production par taille d'exploitation</span></h4>
+            <div class="csub" data-fr="Volume produit (millions L) selon le nombre de vaches par éleveur" data-ar="الحجم المنتج (مليون لتر) حسب عدد الأبقار لكل مربٍّ">Volume produit (millions L) selon le nombre de vaches</div>
+            <div class="chart-wrap"><canvas id="cTaille"></canvas></div>
+          </div>
+          <div class="card">
+            <h4>📊 <span data-fr="Éleveurs vs production par strate" data-ar="المربّون مقابل الإنتاج حسب الفئة">Éleveurs vs production par strate</span></h4>
+            <div class="csub" data-fr="Les petites exploitations sont majoritaires mais peu productives" data-ar="المستثمرات الصغيرة هي الأغلبية لكنها قليلة الإنتاج">Les petites exploitations sont majoritaires mais peu productives</div>
+            <div class="chart-wrap"><canvas id="cTailleMix"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid g2">
+          <div class="card">
+            <h4>📈 <span data-fr="Rendement par strate (L/vache/jour)" data-ar="المردود حسب الفئة (لتر/بقرة/يوم)">Rendement par strate (L/vache/jour)</span></h4>
+            <div class="csub" data-fr="La productivité augmente avec la taille de l'exploitation" data-ar="ترتفع الإنتاجية مع حجم المستثمرة">La productivité augmente avec la taille de l'exploitation</div>
+            <div class="chart-wrap"><canvas id="cRdt"></canvas></div>
+          </div>
+          <div class="card">
+            <h4>🏭 <span data-fr="Taux de transformation par wilaya" data-ar="معدل التحويل حسب الولاية">Taux de transformation par wilaya</span> <span class="badge">Top 12</span></h4>
+            <div class="csub" data-fr="Part de la transformation nationale par wilaya d'implantation des laiteries" data-ar="حصة التحويل الوطني حسب ولاية تموقع الملابن">Part de transformation par wilaya</div>
+            <div class="chart-wrap"><canvas id="cTransf"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4>🔀 <span data-fr="Densité industrielle : laiteries vs production" data-ar="الكثافة الصناعية: الملابن مقابل الإنتاج">Densité industrielle : laiteries vs production</span></h4>
+          <div class="csub" data-fr="Chaque point est une wilaya : nombre de laiteries (X) vs litres transformés (Y)." data-ar="كل نقطة تمثّل ولاية: عدد الملابن (س) مقابل اللترات المحوّلة (ص).">Nombre de laiteries (X) vs litres transformés (Y)</div>
+          <div class="chart-wrap lg"><canvas id="cScatter"></canvas></div>
+        </div>
+      </section>
+
+      <!-- ===== EVOLUTION ===== -->
+      <section class="section" id="evolution">
+        <div class="sec-head">
+          <span class="eyebrow" data-fr="Trajectoire pluriannuelle" data-ar="المسار متعدد السنوات">Trajectoire pluriannuelle</span>
+          <h3 data-fr="Évolution & souveraineté laitière (2019–2025)" data-ar="التطور والسيادة في الحليب (2019–2025)">Évolution & souveraineté laitière (2019–2025)</h3>
+          <p data-fr="Dynamique de la collecte nationale, dépendance aux importations de poudre, et essor du demi-écrémé comme levier d'économie de devises." data-ar="ديناميكية الجمع الوطني، التبعية لاستيراد المسحوق، وصعود نصف الدسم كرافعة لاقتصاد العملة الصعبة.">Dynamique de la collecte nationale, dépendance aux importations et essor du demi-écrémé.</p>
+        </div>
+        <div class="kpi-grid" id="kpiEvo"></div>
+        <div class="grid g2">
+          <div class="card">
+            <h4>📈 <span data-fr="Collecte nationale vs lait de consommation" data-ar="الجمع الوطني مقابل حليب الاستهلاك">Collecte vs consommation</span></h4>
+            <div class="csub" data-fr="Évolution annuelle (millions de litres)" data-ar="التطور السنوي (مليون لتر)">Évolution annuelle (millions de litres)</div>
+            <div class="chart-wrap lg"><canvas id="cEvoCol"></canvas></div>
+          </div>
+          <div class="card">
+            <h4>📦 <span data-fr="Importations de poudre de lait" data-ar="استيراد مسحوق الحليب">Importations de poudre de lait</span></h4>
+            <div class="csub" data-fr="Milliers de tonnes — répartition ONIL / hors ONIL" data-ar="آلاف الأطنان — توزيع ONIL / خارج ONIL">Milliers de tonnes — ONIL / hors ONIL</div>
+            <div class="chart-wrap lg"><canvas id="cImport"></canvas></div>
+          </div>
+        </div>
+        <div class="card">
+          <h4>💰 <span data-fr="Demi-écrémé & poudre économisée" data-ar="نصف الدسم والمسحوق الموفّر">Demi-écrémé & poudre économisée</span></h4>
+          <div class="csub" data-fr="L'intégration du demi-écrémé permet d'économiser l'équivalent en poudre importée (tonnes)" data-ar="يتيح إدماج نصف الدسم توفير ما يعادله من المسحوق المستورد (أطنان)">Économie en poudre importée grâce au demi-écrémé (tonnes)</div>
+          <div class="chart-wrap lg"><canvas id="cEcono"></canvas></div>
+        </div>
+      </section>
+
+      <!-- ===== GEO ===== -->
+      <section class="section" id="geo">
+        <div class="sec-head">
+          <span class="eyebrow" data-fr="Répartition territoriale" data-ar="التوزيع الإقليمي">Répartition territoriale</span>
+          <h3 data-fr="Analyse géographique" data-ar="التحليل الجغرافي">Analyse géographique</h3>
+          <p data-fr="Carte interactive de la production par wilaya. Cliquez sur une wilaya pour afficher sa fiche détaillée." data-ar="خريطة تفاعلية للإنتاج حسب الولاية. انقر على ولاية لعرض بطاقتها المفصّلة.">Cliquez sur une wilaya pour afficher sa fiche détaillée.</p>
+        </div>
+        <div class="grid g-23">
+          <div class="card">
+            <h4>🗺️ <span data-fr="Carte nationale — production par wilaya" data-ar="الخريطة الوطنية — الإنتاج حسب الولاية">Carte nationale — production par wilaya</span></h4>
+            <div class="csub" data-fr="Plus une wilaya est foncée, plus elle produit. Cliquez pour le détail." data-ar="كلما كانت الولاية أغمق زاد إنتاجها. انقر للتفاصيل.">Cliquez sur une wilaya pour le détail</div>
+            <div id="map"></div>
+            <div class="map-legend" id="mapLegend"></div>
+          </div>
+          <div class="card">
+            <h4>📍 <span data-fr="Fiche wilaya" data-ar="بطاقة الولاية">Fiche wilaya</span></h4>
+            <div id="wilayaPanel"></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:18px">
+          <h4>🏭 <span data-fr="Nombre de laiteries par wilaya" data-ar="عدد الملابن حسب الولاية">Nombre de laiteries par wilaya</span> <span class="badge">Top 15</span></h4>
+          <div class="csub" data-fr="Maillage industriel : densité de l'appareil de transformation" data-ar="الشبكة الصناعية: كثافة جهاز التحويل">Maillage industriel par wilaya</div>
+          <div class="chart-wrap lg"><canvas id="cNbLait"></canvas></div>
+        </div>
+      </section>
+
+      <!-- ===== COMPARE ===== -->
+      <section class="section" id="compare">
+        <div class="sec-head">
+          <span class="eyebrow" data-fr="Benchmarking" data-ar="المقارنة المرجعية">Benchmarking</span>
+          <h3 data-fr="Analyse comparative" data-ar="التحليل المقارن">Analyse comparative</h3>
+          <p data-fr="Classements, top et bottom performers, et part relative des territoires producteurs." data-ar="الترتيبات، الأفضل والأضعف أداءً، والحصة النسبية للأقاليم المنتجة.">Classements, top et bottom performers, et part relative des territoires.</p>
+        </div>
+        <div class="grid g2">
+          <div class="card">
+            <h4>🥇 <span data-fr="Top performers" data-ar="الأفضل أداءً">Top performers</span> <span class="badge" style="background:rgba(15,138,95,.12);color:var(--green)" data-fr="Leaders" data-ar="الرواد">Leaders</span></h4>
+            <div class="csub" data-fr="Wilayas à plus forte production" data-ar="الولايات الأعلى إنتاجًا">Wilayas à plus forte production</div>
+            <div id="topPerf"></div>
+          </div>
+          <div class="card">
+            <h4>🔻 <span data-fr="Bottom performers" data-ar="الأضعف أداءً">Bottom performers</span> <span class="badge" style="background:rgba(194,59,59,.12);color:var(--red)" data-fr="À renforcer" data-ar="بحاجة لدعم">À renforcer</span></h4>
+            <div class="csub" data-fr="Wilayas à plus faible production" data-ar="الولايات الأضعف إنتاجًا">Wilayas à plus faible production</div>
+            <div id="botPerf"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4>📋 <span data-fr="Classement complet des wilayas" data-ar="الترتيب الكامل للولايات">Classement complet des wilayas</span></h4>
+          <div class="csub" data-fr="Tableau interactif : triez par colonne, filtrez et recherchez." data-ar="جدول تفاعلي: رتّب حسب العمود، صفِّ وابحث.">Tableau interactif : tri, filtre et recherche.</div>
+          <div class="tbl-tools no-print">
+            <input type="text" id="tblSearch" data-fr-ph="🔍 Filtrer une wilaya…" data-ar-ph="🔍 تصفية ولاية…" placeholder="🔍 Filtrer une wilaya…" oninput="renderTable()">
+            <select id="tblSort" onchange="renderTable()">
+              <option value="qte" data-fr="Trier par : Production" data-ar="ترتيب حسب: الإنتاج">Trier par : Production</option>
+              <option value="nb_laiteries" data-fr="Trier par : Laiteries" data-ar="ترتيب حسب: الملابن">Trier par : Laiteries</option>
+              <option value="taux" data-fr="Trier par : Part transf." data-ar="ترتيب حسب: حصة التحويل">Trier par : Part transf.</option>
+            </select>
+            <select id="tblDir" onchange="renderTable()">
+              <option value="desc" data-fr="Décroissant" data-ar="تنازلي">Décroissant</option>
+              <option value="asc" data-fr="Croissant" data-ar="تصاعدي">Croissant</option>
+            </select>
+          </div>
+          <div class="tbl-scroll">
+            <table id="mainTable">
+              <thead><tr id="tblHead"></tr></thead>
+              <tbody id="tblBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:18px">
+          <h4>🏭 <span data-fr="Classement des transformateurs" data-ar="ترتيب المحوّلين">Classement des transformateurs</span></h4>
+          <div class="csub" data-fr="Les unités de transformation les plus actives au niveau national (millions L)" data-ar="وحدات التحويل الأكثر نشاطًا على المستوى الوطني (مليون لتر)">Unités les plus actives (millions L)</div>
+          <div class="chart-wrap lg"><canvas id="cLait"></canvas></div>
+        </div>
+      </section>
+
+      <!-- ===== PRIMES & CRÉDIT BONIFIÉ ===== -->
+      <section class="section" id="primes">
+        <div class="sec-head">
+          <span class="eyebrow" data-fr="Politique publique" data-ar="السياسة العمومية">Politique publique</span>
+          <h3 data-fr="Primes au lait cru & proposition de crédit bonifié" data-ar="منح الحليب الخام واقتراح القرض المدعّم">Primes au lait cru & crédit bonifié</h3>
+          <p data-fr="Le dispositif de soutien actuel (ONIL) et une proposition chiffrée pour densifier les petites exploitations : le crédit bonifié." data-ar="آلية الدعم الحالية (الديوان الوطني المهني للحليب) واقتراح مُرقَّم لتكثيف المستثمرات الصغيرة: القرض المدعّم.">Dispositif actuel et proposition de crédit bonifié.</p>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi gold"><div class="ic">🐄</div><div class="v">12 DA/L</div><div class="l" data-fr="Prime éleveur (6→12 DA)" data-ar="منحة المربّي (6←12 دج)">Prime éleveur</div></div>
+          <div class="kpi"><div class="ic">🚚</div><div class="v">5 DA/L</div><div class="l" data-fr="Prime collecteur" data-ar="منحة الجامع">Prime collecteur</div></div>
+          <div class="kpi"><div class="ic">🏭</div><div class="v">6–7,5 DA/L</div><div class="l" data-fr="Prime laiterie (selon volume)" data-ar="منحة الملبنة (حسب الحجم)">Prime laiterie</div></div>
+          <div class="kpi green"><div class="ic">🍼</div><div class="v">60 000 DA</div><div class="l" data-fr="Prime / naissance de vache" data-ar="منحة / ولادة بقرة">Prime/naissance</div></div>
+          <div class="kpi navy"><div class="ic">💵</div><div class="v">&gt; 18 Md DA</div><div class="l" data-fr="Soutien annuel à la filière" data-ar="الدعم السنوي للشعبة">Soutien annuel</div></div>
+        </div>
+
+        <div class="card">
+          <h4>🔎 <span data-fr="La faille structurelle du dispositif actuel" data-ar="الخلل البنيوي في الآلية الحالية">La faille structurelle</span></h4>
+          <div class="csub" data-fr="La prime est proportionnelle au volume livré : elle profite mécaniquement aux grandes exploitations et ne corrige pas le handicap de taille des 71 % de petits éleveurs (1–10 VL), qui ne produisent que 37 % du lait. Elle rémunère l'existant mais ne finance pas le saut de taille." data-ar="المنحة متناسبة مع الكمية المسلّمة: تستفيد منها آليًا المستثمرات الكبرى ولا تصحّح عائق الحجم لدى 71٪ من صغار المربّين (1–10 أبقار) الذين لا ينتجون سوى 37٪ من الحليب. تكافئ الموجود لكنها لا تموّل قفزة الحجم.">La prime profite aux grandes exploitations et ne corrige pas le handicap de taille des petits éleveurs.</div>
+          <div class="tbl-scroll" style="margin-top:8px">
+            <table>
+              <thead><tr>
+                <th data-fr="Objectif" data-ar="الهدف">Objectif</th>
+                <th data-fr="Couvert par la prime ?" data-ar="مغطّى بالمنحة؟">Couvert ?</th>
+              </tr></thead>
+              <tbody>
+                <tr><td data-fr="Rémunérer le lait livré (circuit formel)" data-ar="مكافأة الحليب المسلّم (القناة الرسمية)">Rémunérer le lait livré</td><td><span class="badge" style="background:rgba(15,138,95,.12);color:var(--green)" data-fr="✓ Oui" data-ar="✓ نعم">✓ Oui</span></td></tr>
+                <tr><td data-fr="Encourager les naissances (prime 60 000 DA)" data-ar="تشجيع الولادات (منحة 60 ألف دج)">Encourager les naissances</td><td><span class="badge" style="background:rgba(15,138,95,.12);color:var(--green)" data-fr="✓ Oui, récent" data-ar="✓ نعم، حديثًا">✓ Oui</span></td></tr>
+                <tr><td data-fr="Intégrer les petits éleveurs informels" data-ar="إدماج صغار المربّين غير الرسميين">Intégrer les petits informels</td><td><span class="badge" style="background:rgba(194,59,59,.12);color:var(--red)" data-fr="✗ Non" data-ar="✗ لا">✗ Non</span></td></tr>
+                <tr><td data-fr="Financer l'acquisition de plusieurs vaches" data-ar="تمويل اقتناء عدة أبقار">Financer le saut de taille</td><td><span class="badge" style="background:rgba(194,59,59,.12);color:var(--red)" data-fr="✗ Non" data-ar="✗ لا">✗ Non</span></td></tr>
+                <tr><td data-fr="Améliorer le rendement par vache" data-ar="تحسين المردود لكل بقرة">Améliorer le rendement</td><td><span class="badge" style="background:rgba(201,162,39,.13);color:var(--gold)" data-fr="~ Indirect" data-ar="~ غير مباشر">~ Indirect</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:18px">
+          <h4>🧮 <span data-fr="Simulateur de crédit bonifié — segment 1–5 VL (11 368 éleveurs)" data-ar="محاكي القرض المدعّم — الفئة 1–5 أبقار (11٬368 مربّي)">Simulateur de crédit bonifié</span></h4>
+          <div class="csub" data-fr="Adossé au dispositif R'FIG (BADR) existant. Déplacez les curseurs : les résultats se recalculent en direct." data-ar="مُسند إلى آلية رفيق (بدر) القائمة. حرّك المؤشرات: تُحتسب النتائج مباشرة.">Adossé au dispositif R'FIG (BADR). Curseurs interactifs.</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin-top:14px">
+            <div>
+              <label style="font-size:12.5px;font-weight:600;color:var(--navy)"><span data-fr="Génisses financées / éleveur :" data-ar="عجلات مموَّلة / مربّي:">Génisses / éleveur :</span> <b id="dvlLabel">3</b></label>
+              <input type="range" min="1" max="7" value="3" id="dvl" style="width:100%;accent-color:var(--green);margin-top:6px">
+            </div>
+            <div>
+              <label style="font-size:12.5px;font-weight:600;color:var(--navy)"><span data-fr="Rendement cible (L/VL/j) :" data-ar="المردود المستهدف (ل/بقرة/يوم):">Rendement cible :</span> <b id="rdtLabel">15</b></label>
+              <input type="range" min="10" max="20" value="15" id="rdtCible" style="width:100%;accent-color:var(--green);margin-top:6px">
+            </div>
+            <div>
+              <label style="font-size:12.5px;font-weight:600;color:var(--navy)"><span data-fr="Prix d'une génisse (DA) :" data-ar="سعر العجلة (دج):">Prix génisse :</span> <b id="prixLabel">250 000</b></label>
+              <input type="range" min="150000" max="400000" step="10000" value="250000" id="prixV" style="width:100%;accent-color:var(--green);margin-top:6px">
+            </div>
+          </div>
+          <div class="kpi-grid" id="simout" style="margin-top:18px;margin-bottom:0"></div>
+        </div>
+
+        <div class="card" style="margin-top:18px;border-inline-start:4px solid var(--green)">
+          <h4>💡 <span data-fr="Lecture du scénario" data-ar="قراءة السيناريو">Lecture du scénario</span></h4>
+          <p id="simConclusion" style="font-size:13.5px;color:var(--ink);line-height:1.7"></p>
+        </div>
+
+        <div class="insight-grid" style="margin-top:18px">
+          <div class="insight op">
+            <div class="ihead"><div class="ic">⚙️</div><h4 data-fr="Effet de levier" data-ar="أثر الرافعة">Effet de levier</h4></div>
+            <ul><li data-fr="La bonification ne coûte que les intérêts (~8 %), pas le capital. 1 DA de bonification mobilise ~12 DA d'investissement productif." data-ar="الدعم لا يكلّف سوى الفوائد (~8٪)، لا رأس المال. 1 دج من الدعم يحرّك ~12 دج من الاستثمار المنتج.">La bonification ne coûte que les intérêts.</li></ul>
+          </div>
+          <div class="insight">
+            <div class="ihead"><div class="ic">🐄</div><h4 data-fr="Capital durable" data-ar="رأس مال دائم">Capital durable</h4></div>
+            <ul><li data-fr="Une vache produit 5–6 ans : le crédit crée un actif qui génère du lait bien après le remboursement, contrairement à la prime annuelle." data-ar="تنتج البقرة 5–6 سنوات: القرض ينشئ أصلاً يولّد الحليب بعد السداد بكثير، خلافًا للمنحة السنوية.">Une vache produit 5–6 ans : actif durable.</li></ul>
+          </div>
+          <div class="insight reco">
+            <div class="ihead"><div class="ic">⚖️</div><h4 data-fr="Ciblage social juste" data-ar="استهداف اجتماعي عادل">Ciblage social</h4></div>
+            <ul><li data-fr="Réservé aux 1–10 VL, il corrige l'iniquité de la prime au volume et attaque la cause (taille) plutôt que le symptôme." data-ar="مخصّص للفئة 1–10 أبقار، يصحّح عدم إنصاف منحة الحجم ويعالج السبب (الحجم) بدل العرَض.">Réservé aux petits : corrige l'iniquité.</li></ul>
+          </div>
+          <div class="insight risk">
+            <div class="ihead"><div class="ic">📌</div><h4 data-fr="Conditionnalité recommandée" data-ar="الشروط الموصى بها">Conditionnalité</h4></div>
+            <ul><li data-fr="Décaissement lié à : adhésion à un centre de collecte, parcours de conseil technique (type Alban, +30 % constatés), identification sanitaire, différé d'un an." data-ar="الصرف مرتبط بـ: الانخراط في مركز جمع، مسار إرشاد تقني (نموذج ألبان، +30٪ ملاحظة)، التعريف الصحي، تأجيل سنة.">Adhésion centre de collecte + conseil technique + différé 1 an.</li></ul>
+          </div>
+        </div>
+        <p class="csub" style="margin-top:14px" data-fr="Hypothèses : lactation 305 j, prix perçu 50 DA/L, taux 8 %, 1 L ≈ 0,125 kg poudre, poudre 4 000 USD/t. Ordres de grandeur à valider par les services budgétaires. Sources : ONIL, arrêtés 2025, Business France 2024, BADR (R'FIG)." data-ar="الفرضيات: مدة الحلابة 305 يوم، السعر المحصّل 50 دج/ل، نسبة 8٪، 1 ل ≈ 0,125 كغ مسحوق، المسحوق 4000 دولار/طن. مقادير تقريبية تخضع لمصادقة المصالح الميزانياتية. المصادر: الديوان الوطني، قرارات 2025، بيزنس فرانس 2024، بنك بدر (رفيق).">Hypothèses à valider. Sources : ONIL, Business France, BADR.</p>
+      </section>
+
+      <!-- ===== BENCHMARK INTERNATIONAL ===== -->
+      <section class="section" id="benchmark">
+        <div class="sec-head">
+          <span class="eyebrow" data-fr="Comparaison internationale" data-ar="مقارنة دولية">Comparaison internationale</span>
+          <h3 data-fr="Que font les pays voisins et au climat comparable ?" data-ar="ماذا تفعل الدول المجاورة وذات المناخ المماثل؟">Benchmark international</h3>
+          <p data-fr="Repères professionnels : Tunisie, Égypte et modèles méditerranéens / européens à climat proche. L'écart de rendement n'est pas climatique : il est nutritionnel et organisationnel." data-ar="مرجعيات مهنية: تونس، مصر ونماذج متوسطية/أوروبية ذات مناخ مماثل. فجوة المردود ليست مناخية: إنها غذائية وتنظيمية.">Tunisie, Égypte, modèles méditerranéens.</p>
+        </div>
+
+        <div class="card">
+          <h4>📊 <span data-fr="Tableau comparatif des structures laitières" data-ar="جدول مقارن لهياكل الحليب">Tableau comparatif</span></h4>
+          <div class="tbl-scroll" style="margin-top:8px">
+            <table>
+              <thead><tr>
+                <th data-fr="Pays" data-ar="البلد">Pays</th>
+                <th data-fr="Rdt / vache" data-ar="المردود / بقرة">Rdt/vache</th>
+                <th data-fr="Modèle dominant" data-ar="النموذج السائد">Modèle dominant</th>
+                <th data-fr="Levier clé" data-ar="الرافعة الأساسية">Levier clé</th>
+              </tr></thead>
+              <tbody>
+                <tr style="background:rgba(194,59,59,.06)"><td style="font-weight:700;color:var(--navy)" data-fr="Algérie" data-ar="الجزائر">Algérie</td><td><b>~9,8 L/j</b></td><td data-fr="Très petites exploit. (71 % ≤ 10 VL)" data-ar="مستثمرات صغيرة جدًا (71٪ ≤ 10 أبقار)">Très petites exploitations</td><td data-fr="Prime au litre (12 DA)" data-ar="منحة اللتر (12 دج)">Prime au litre</td></tr>
+                <tr><td style="font-weight:700;color:var(--navy)" data-fr="Tunisie" data-ar="تونس">Tunisie</td><td><b>~13,5 L/j</b></td><td data-fr="Petites familiales (80 % à 4–5 VL) + concentré fermier" data-ar="عائلية صغيرة (80٪ بـ4–5 أبقار) + علف مركّز مزرعي">Petites familiales + concentré fermier</td><td data-fr="234 centres de collecte + concentré fermier (−30 % coût alim.)" data-ar="234 مركز جمع + علف مركّز (−30٪ كلفة التغذية)">Centres de collecte + concentré</td></tr>
+                <tr><td style="font-weight:700;color:var(--navy)" data-fr="Égypte" data-ar="مصر">Égypte</td><td data-fr="variable" data-ar="متغيّر">variable</td><td data-fr="Dualisme : grandes fermes intensives + petits troupeaux" data-ar="ازدواجية: مزارع كبرى مكثّفة + قطعان صغيرة">Dualisme grandes fermes / petits</td><td data-fr="Grandes unités intégrées + génétique importée" data-ar="وحدات كبرى مندمجة + سلالات مستوردة">Grandes unités intégrées</td></tr>
+                <tr style="background:rgba(15,138,95,.06)"><td style="font-weight:700;color:var(--navy)" data-fr="Modèle UE / médit." data-ar="نموذج أوروبي / متوسطي">Modèle UE / médit.</td><td><b>25–30 L/j</b></td><td data-fr="Holstein bien nourrie, ration équilibrée" data-ar="هولشتاين مُغذّاة جيدًا، حصة متوازنة">Holstein bien nourrie</td><td data-fr="Génétique + fourrage + conseil + crédit d'équipement" data-ar="السلالة + العلف + الإرشاد + قرض التجهيز">Génétique + fourrage + conseil</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="chart-wrap lg" style="margin-top:16px"><canvas id="cBench"></canvas></div>
+        </div>
+
+        <div class="card" style="margin-top:18px">
+          <h4>🌍 <span data-fr="Carte mondiale — rendement laitier par vache" data-ar="خريطة عالمية — مردود الحليب لكل بقرة">Carte mondiale — rendement laitier par vache</span></h4>
+          <div class="csub" data-fr="Cliquez sur un pays pour comparer son rendement à celui de l'Algérie. Rendement annuel moyen par vache (repères FAOSTAT / Our World in Data)." data-ar="انقر على بلد لمقارنة مردوده بالجزائر. المردود السنوي المتوسط لكل بقرة (مراجع فاوستات / Our World in Data).">Cliquez sur un pays pour le comparer à l'Algérie.</div>
+          <div class="grid g-23" style="margin-top:12px">
+            <div id="worldMap" style="height:380px;border-radius:var(--radius);background:#eaf1f8;overflow:hidden;position:relative;border:1px solid var(--line)"></div>
+            <div id="countryPanel"></div>
+          </div>
+          <div class="map-legend" id="worldLegend"></div>
+        </div>
+
+        <div class="insight-grid" style="margin-top:18px">
+          <div class="insight op">
+            <div class="ihead"><div class="ic">🎓</div><h4 data-fr="L'enseignement transposable" data-ar="الدرس القابل للنقل">L'enseignement transposable</h4></div>
+            <ul>
+              <li data-fr="La Tunisie a le même handicap de petite taille (4–5 VL) mais un meilleur rendement grâce au concentré fermier (−30 % coût alim.) et à 234 centres de collecte." data-ar="لتونس نفس عائق الحجم الصغير (4–5 أبقار) لكن مردود أفضل بفضل العلف المركّز المزرعي (−30٪ كلفة) و234 مركز جمع.">Tunisie : même petite taille, meilleur rendement (concentré fermier + collecte).</li>
+              <li data-fr="Le modèle européen montre le plafond : une Holstein bien nourrie produit 25–30 L/jour, le triple de la petite exploitation algérienne." data-ar="النموذج الأوروبي يُظهر السقف: هولشتاين مُغذّاة جيدًا تنتج 25–30 ل/يوم، ثلاثة أضعاف المستثمرة الجزائرية الصغيرة.">Modèle UE : 25–30 L/jour, le triple du petit éleveur algérien.</li>
+            </ul>
+          </div>
+          <div class="insight risk">
+            <div class="ihead"><div class="ic">⚠️</div><h4 data-fr="Limite méthodologique" data-ar="حدود منهجية">Limite méthodologique</h4></div>
+            <ul><li data-fr="Les rendements tunisien et égyptien proviennent d'enquêtes d'années différentes : ordres de grandeur, pas comparaison stricte. Pour un benchmark rigoureux : croiser FAOSTAT et les offices nationaux (OEP Tunisie)." data-ar="مردودات تونس ومصر من دراسات لسنوات مختلفة: مقادير تقريبية لا مقارنة دقيقة. لمقارنة صارمة: تقاطع فاوستات والدواوين الوطنية (ديوان تونس).">Données d'années différentes : ordres de grandeur, à confirmer via FAOSTAT.</li></ul>
+          </div>
+        </div>
+        <p class="csub" style="margin-top:14px" data-fr="Sources : Univ. Liège (Tunisie, 4 923 L/VL/an), givlait.com.tn (234 centres, 2,9 M L/j), web-agri.fr (Holstein 30 L/j). Algérie : synthèse Chambre 2025. Maroc exclu à la demande." data-ar="المصادر: جامعة لياج (تونس، 4923 ل/بقرة/سنة)، givlait.com.tn (234 مركز، 2,9 مليون ل/يوم)، web-agri.fr (هولشتاين 30 ل/يوم). الجزائر: حوصلة الغرفة 2025. المغرب مُستثنى بطلبكم.">Sources : Univ. Liège, givlait.com.tn, web-agri.fr. Algérie : Chambre 2025.</p>
+      </section>
+
+      <!-- ===== CONCLUSIONS ===== -->
+      <section class="section" id="conclusions">
+        <div class="sec-head">
+          <span class="eyebrow" data-fr="Synthèse décisionnelle" data-ar="الحوصلة القرارية">Synthèse décisionnelle</span>
+          <h3 data-fr="Conclusions & recommandations stratégiques" data-ar="الخلاصات والتوصيات الاستراتيجية">Conclusions & recommandations stratégiques</h3>
+          <p data-fr="Lecture exécutive : constats majeurs, leviers d'opportunité, points de vigilance et orientations recommandées." data-ar="قراءة تنفيذية: الملاحظات الكبرى، رافعات الفرص، نقاط اليقظة والتوجهات الموصى بها.">Lecture exécutive des données.</p>
+        </div>
+        <div class="insight-grid">
+          <div class="insight">
+            <div class="ihead"><div class="ic">🔎</div><h4 data-fr="Principaux constats" data-ar="أبرز الملاحظات">Principaux constats</h4></div>
+            <ul id="constats"></ul>
+          </div>
+          <div class="insight op">
+            <div class="ihead"><div class="ic">🚀</div><h4 data-fr="Opportunités" data-ar="الفرص">Opportunités</h4></div>
+            <ul id="opportunites"></ul>
+          </div>
+          <div class="insight risk">
+            <div class="ihead"><div class="ic">⚠️</div><h4 data-fr="Risques & vigilance" data-ar="المخاطر واليقظة">Risques & vigilance</h4></div>
+            <ul id="risques"></ul>
+          </div>
+          <div class="insight reco">
+            <div class="ihead"><div class="ic">🎯</div><h4 data-fr="Recommandations stratégiques" data-ar="التوصيات الاستراتيجية">Recommandations stratégiques</h4></div>
+            <ul id="recommandations"></ul>
+          </div>
+        </div>
+      </section>
+
+      <div class="footer" data-fr="Tableau de bord exécutif — Filière Lait Nationale · 46 wilayas · 215 laiteries · Données indicatives à usage décisionnel" data-ar="لوحة القيادة التنفيذية — شعبة الحليب الوطنية · 46 ولاية · 215 ملبنة · معطيات إرشادية لأغراض القرار">Tableau de bord exécutif — Filière Lait Nationale</div>
+    </div>
+  </div>
+</div>
+<script>
+const DASH = {"kpi": {"laiteries": 215, "eleveurs": 32004, "vaches": 273005, "collecteurs": 1841, "qte_total": 1026291611, "qte_integree": 436353933, "qte_derives": 589937678, "qte_demi": 159631790, "poudre_economisee": 16442.07}, "lait": [{"rank": 1, "wilaya": "BEJAIA", "laiterie": "SOUMMAM", "qte_M": 248.860383, "taux": 24.255397953216377, "ar_wilaya": "بجاية"}, {"rank": 2, "wilaya": "14 WILAYA", "laiterie": "GIPLAIT  (14 laiteries)", "qte_M": 200.798854, "taux": 19.571038401559456, "ar_wilaya": "14 ولاية"}, {"rank": 3, "wilaya": "BEJAIA", "laiterie": "DANONE", "qte_M": 48.892739, "taux": 4.7653741715399605, "ar_wilaya": "بجاية"}, {"rank": 4, "wilaya": "M SILA", "laiterie": "HODNA LAIT", "qte_M": 41.399577, "taux": 4.03504649122807, "ar_wilaya": "المسيلة"}, {"rank": 5, "wilaya": "SIDI BEL ABBES", "laiterie": "ESSAFIR FRERES ZIANE", "qte_M": 36.332684, "taux": 3.5411972709551662, "ar_wilaya": "سيدي بلعباس"}, {"rank": 6, "wilaya": "RELEZANE", "laiterie": "SPA LAITERIE SIDI SAADA", "qte_M": 25.357961, "taux": 2.4715361598440544, "ar_wilaya": "غليزان"}, {"rank": 7, "wilaya": "BLIDA", "laiterie": "CELIA", "qte_M": 18.72423, "taux": 1.8249736842105264, "ar_wilaya": "البليدة"}], "wilrank": [{"rank": 1, "wilaya": "19 - SETIF", "qte_M": 133.589325, "taux": 13.020402046783627, "ar": "سطيف"}, {"rank": 2, "wilaya": "22 - SIDI BEL ABBES", "qte_M": 121.576242, "taux": 11.849536257309941, "ar": "سيدي بلعباس"}, {"rank": 3, "wilaya": "15- TIZI OUZOU", "qte_M": 91.477802, "taux": 8.915965107212475, "ar": "تيزي وزو"}, {"rank": 4, "wilaya": "28-MSILA", "qte_M": 65.444984, "taux": 6.3786534113060425, "ar": "MSILA"}, {"rank": 5, "wilaya": "43- MILA", "qte_M": 55.925684, "taux": 5.450846393762183, "ar": "ميلة"}, {"rank": 6, "wilaya": "13-TLEMCEN", "qte_M": 42.01469, "taux": 4.094999025341131, "ar": "تلمسان"}, {"rank": 7, "wilaya": "25- Constantine", "qte_M": 40.356449, "taux": 3.9333770955165686, "ar": "قسنطينة"}, {"rank": 8, "wilaya": "05- batna", "qte_M": 38.4001, "taux": 3.742699805068226, "ar": "باتنة"}, {"rank": 9, "wilaya": "41 - SOUK AHRAS", "qte_M": 36.713438, "taux": 3.5783077972709547, "ar": "سوق أهراس"}], "wlait": [{"wilaya": "TIZI OUZOU", "nb_laiteries": 32.0, "qte": 102134694.0, "taux": 9.951820019310281, "lat": 36.71, "lon": 4.05, "ar": "تيزي وزو"}, {"wilaya": "BLIDA", "nb_laiteries": 12.0, "qte": 25218456.0, "taux": 2.4572407812461403, "lat": 36.47, "lon": 2.83, "ar": "البليدة"}, {"wilaya": "SETIF", "nb_laiteries": 10.0, "qte": 75798217.0, "taux": 7.385641292160966, "lat": 36.19, "lon": 5.41, "ar": "سطيف"}, {"wilaya": "TLEMCEN", "nb_laiteries": 10.0, "qte": 49889286.0, "taux": 4.86112187464816, "lat": 34.88, "lon": -1.31, "ar": "تلمسان"}, {"wilaya": "CONSTANTINE", "nb_laiteries": 9.0, "qte": 25502415.0, "taux": 2.4849092330737172, "lat": 36.37, "lon": 6.61, "ar": "قسنطينة"}, {"wilaya": "GHARDAIA", "nb_laiteries": 9.0, "qte": 12082359.0, "taux": 1.1772832273496971, "lat": 32.49, "lon": 3.67, "ar": "غرداية"}, {"wilaya": "MASCARA", "nb_laiteries": 9.0, "qte": 15099900.0, "taux": 1.4713069694964114, "lat": 35.4, "lon": 0.14, "ar": "معسكر"}, {"wilaya": "SIDI BEL ABBES", "nb_laiteries": 8.0, "qte": 97836675.0, "taux": 9.53302881475078, "lat": 35.2, "lon": -0.63, "ar": "سيدي بلعباس"}, {"wilaya": "BEJAIA", "nb_laiteries": 7.0, "qte": 310683463.0, "taux": 30.27243520945043, "lat": 36.75, "lon": 5.07, "ar": "بجاية"}, {"wilaya": "ORAN", "nb_laiteries": 7.0, "qte": 17112887.0, "taux": 1.6674487851776856, "lat": 35.7, "lon": -0.63, "ar": "وهران"}, {"wilaya": "OUM EL BOUAGHI", "nb_laiteries": 7.0, "qte": 5377149.0, "taux": 0.523939681701247, "lat": 35.87, "lon": 7.11, "ar": "أم البواقي"}, {"wilaya": "ALGER", "nb_laiteries": 6.0, "qte": 11318128.0, "taux": 1.1028179397249307, "lat": 36.75, "lon": 3.06, "ar": "الجزائر"}, {"wilaya": "BORDJ BOU ARRERIDJ", "nb_laiteries": 6.0, "qte": 8398148.0, "taux": 0.8183003651191298, "lat": 36.07, "lon": 4.76, "ar": "برج بوعريريج"}, {"wilaya": "KHENCHELA", "nb_laiteries": 6.0, "qte": 1185740.0, "taux": 0.11553636289052742, "lat": 35.43, "lon": 7.14, "ar": "خنشلة"}, {"wilaya": "MILA", "nb_laiteries": 6.0, "qte": 44588322.0, "taux": 4.344605521675652, "lat": 36.45, "lon": 6.26, "ar": "ميلة"}, {"wilaya": "RELEZANE", "nb_laiteries": 6.0, "qte": 30012266.0, "taux": 2.924340964918985, "lat": 35.74, "lon": 0.55, "ar": "غليزان"}, {"wilaya": "CHLEF", "nb_laiteries": 5.0, "qte": 7853852.0, "taux": 0.7652651464574819, "lat": 36.16, "lon": 1.33, "ar": "الشلف"}, {"wilaya": "AIN TEMOUCHENT", "nb_laiteries": 4.0, "qte": 10069137.0, "taux": 0.9811185136930833, "lat": 35.3, "lon": -1.14, "ar": "عين تموشنت"}, {"wilaya": "BISKRA", "nb_laiteries": 4.0, "qte": 856137.0, "taux": 0.08342044218463363, "lat": 34.85, "lon": 5.73, "ar": "بسكرة"}, {"wilaya": "M SILA", "nb_laiteries": 4.0, "qte": 43332500.0, "taux": 4.222240495347867, "lat": 35.7, "lon": 4.54, "ar": "المسيلة"}, {"wilaya": "MEDEA", "nb_laiteries": 4.0, "qte": 15775718.0, "taux": 1.537157454169232, "lat": 36.27, "lon": 2.75, "ar": "المدية"}, {"wilaya": "NAAMA", "nb_laiteries": 4.0, "qte": 4409504.0, "taux": 0.42965410149883804, "lat": 33.27, "lon": -0.31, "ar": "النعامة"}, {"wilaya": "GUELMA", "nb_laiteries": 3.0, "qte": 128863.0, "taux": 0.012556177856159052, "lat": 36.46, "lon": 7.43, "ar": "قالمة"}, {"wilaya": "JIJEL", "nb_laiteries": 3.0, "qte": 5541615.0, "taux": 0.5399649515404643, "lat": 36.82, "lon": 5.77, "ar": "جيجل"}, {"wilaya": "LAGHOUAT", "nb_laiteries": 3.0, "qte": 1143095.0, "taux": 0.11138111115282223, "lat": 33.8, "lon": 2.86, "ar": "الأغواط"}, {"wilaya": "SOUK AHRAS", "nb_laiteries": 3.0, "qte": 6963739.0, "taux": 0.6785341442296949, "lat": 36.29, "lon": 7.95, "ar": "سوق أهراس"}, {"wilaya": "TIARET", "nb_laiteries": 3.0, "qte": 12479853.0, "taux": 1.2160143244121286, "lat": 35.37, "lon": 1.32, "ar": "تيارت"}, {"wilaya": "TIPAZA", "nb_laiteries": 3.0, "qte": 678160.0, "taux": 0.06607868492067408, "lat": 36.59, "lon": 2.45, "ar": "تيبازة"}, {"wilaya": "AIN DEFLA", "nb_laiteries": 2.0, "qte": 20844601.0, "taux": 2.0310602538872358, "lat": 36.26, "lon": 1.97, "ar": "عين الدفلى"}, {"wilaya": "BOUIRA", "nb_laiteries": 2.0, "qte": 398308.0, "taux": 0.038810411751480256, "lat": 36.37, "lon": 3.9, "ar": "البويرة"}, {"wilaya": "BOUMERDES", "nb_laiteries": 2.0, "qte": 4781217.0, "taux": 0.4658731445092169, "lat": 36.77, "lon": 3.48, "ar": "بومرداس"}, {"wilaya": "DJELFA", "nb_laiteries": 2.0, "qte": 1130273.0, "taux": 0.11013175864301204, "lat": 34.67, "lon": 3.26, "ar": "الجلفة"}, {"wilaya": "MOSTAGANEM", "nb_laiteries": 2.0, "qte": 6495850.0, "taux": 0.6329438855756174, "lat": 35.93, "lon": 0.09, "ar": "مستغانم"}, {"wilaya": "TEBESSA", "nb_laiteries": 2.0, "qte": 2079849.0, "taux": 0.20265672813728183, "lat": 35.4, "lon": 8.12, "ar": "تبسة"}, {"wilaya": "ANNABA", "nb_laiteries": 1.0, "qte": 9570789.0, "taux": 0.9325603851204042, "lat": 36.9, "lon": 7.77, "ar": "عنابة"}, {"wilaya": "BATNA", "nb_laiteries": 1.0, "qte": 21211125.0, "taux": 2.0667736901144753, "lat": 35.55, "lon": 6.17, "ar": "باتنة"}, {"wilaya": "BENI ABBES", "nb_laiteries": 1.0, "qte": 31480.0, "taux": 0.0030673543135879733, "lat": 30.13, "lon": -2.16, "ar": "بني عباس"}, {"wilaya": "EL BAYADH", "nb_laiteries": 1.0, "qte": 842499.0, "taux": 0.08209158010938862, "lat": 33.68, "lon": 1.02, "ar": "البيض"}, {"wilaya": "EL MENIA", "nb_laiteries": 1.0, "qte": 413429.0, "taux": 0.040283774666847585, "lat": 30.58, "lon": 2.88, "ar": "المنيعة"}, {"wilaya": "EL TAREF", "nb_laiteries": 1.0, "qte": 207275.0, "taux": 0.020196501440563758, "lat": 36.77, "lon": 8.31, "ar": "الطارف"}, {"wilaya": "SKIKDA", "nb_laiteries": 1.0, "qte": 7832.0, "taux": 0.0007631359270654704, "lat": 36.88, "lon": 6.91, "ar": "سكيكدة"}, {"wilaya": "TISSEMSILT", "nb_laiteries": 1.0, "qte": 594822.0, "taux": 0.057958380797872466, "lat": 35.61, "lon": 1.81, "ar": "تيسمسيلت"}, {"wilaya": "OUARGLA", "nb_laiteries": 1.0, "qte": 376069.0, "taux": 0.03664348377880291, "lat": 31.95, "lon": 5.33, "ar": "ورقلة"}, {"wilaya": "SAIDA", "nb_laiteries": 1.0, "qte": 15835915.0, "taux": 1.5430229410693292, "lat": 34.83, "lon": 0.15, "ar": "سعيدة"}], "taille": [{"classe": "1 à 5 VL", "eleveurs": 11368.0, "pct_e": 35.52147239263804, "vaches": 34653.0, "pct_v": 12.600680150349024, "qte": 124035370.0, "pct_q": 12.085782309228128, "rdt_jour": 9.806450567248126}, {"classe": "6 à 10 VL", "eleveurs": 11339.0, "pct_e": 35.42944785276074, "vaches": 73337.0, "pct_v": 26.667561601336438, "qte": 260213748.0, "pct_q": 25.354757375295833, "rdt_jour": 9.721073647438425}, {"classe": "11 à 20 VL", "eleveurs": 6730.0, "pct_e": 21.02760736196319, "vaches": 79342.0, "pct_v": 28.851202195573055, "qte": 285617048.0, "pct_q": 27.830008999933618, "rdt_jour": 9.862525021728374}, {"classe": "21 à 50 VL", "eleveurs": 2155.0, "pct_e": 6.733128834355828, "vaches": 54358.0, "pct_v": 19.766123739633674, "qte": 202780703.0, "pct_q": 19.758585216862222, "rdt_jour": 10.22045641603837}, {"classe": "51 à 100 VL", "eleveurs": 309.0, "pct_e": 0.9662576687116564, "vaches": 17650.0, "pct_v": 6.418173140027444, "qte": 81650050.0, "pct_q": 7.955833370656228, "rdt_jour": 12.674151111801}, {"classe": "101 VL et +", "eleveurs": 103.0, "pct_e": 0.3220858895705522, "vaches": 15665.0, "pct_v": 5.696259173080366, "qte": 71994692.0, "pct_q": 7.015032728023968, "rdt_jour": 12.591492595394145}], "demi": [{"statut": "GIPLAIT", "qte_M": 148.388676, "taux": 92.96}, {"statut": "Privées", "qte_M": 11.243114, "taux": 7.04}], "ts": {"years": [2019, 2020, 2021, 2022, 2023, 2024, 2025], "rows": {"Total Importation              (milliers de tonnes)": [377.0, 450.0, 347.0, 381.0, 435.0, 0.0, null], "Dont ONIL": [135.0, 196.0, 176.0, 200.0, 221.0, null, null], "Dont hors ONIL": [242.0, 254.0, 171.0, 181.0, 214.0, null, null], "Collecte ( Million L)": [907.0, 936.0, 862.0, 808.0, 830.0, null, 1026.0], "Lait de consommation ( Million L)": [528.0, 513.0, 445.0, 423.0, 371.0, null, 435.0], "Demi écréme  ( Million L)": [0.0, 0.0, 0.0, 0.0, 0.0, 65.24702, 159.63179], "Equivalent poudre économiser (tonne)": [0.0, 0.0, 0.0, 0.0, 0.0, 6720.44306, 16442.07437]}}};
+const ALGMAP = {"w": 1000, "h": 877, "wilayas": [{"name": "Adrar", "ar": "أدرار", "qte": 0, "nb": 0, "d": "M145.2,560.0 L185.6,584.9 L226.0,573.3 L353.6,600.5 L419.5,615.7 L436.2,620.8 L489.0,633.5 L488.4,559.4 L470.4,536.5 L464.6,525.0 L480.3,510.4 L482.8,505.8 L488.3,504.2 L490.2,505.8 L493.9,505.4 L494.2,506.9 L499.1,503.8 L500.1,486.9 L505.6,474.7 L501.7,469.4 L501.6,457.6 L505.5,451.6 L507.3,432.5 L514.1,423.0 L516.1,415.7 L511.7,414.8 L510.2,415.7 L509.2,412.7 L506.6,411.9 L504.2,412.8 L477.0,412.4 L466.8,416.4 L438.6,421.2 L417.7,415.2 L409.0,414.3 L387.5,399.2 L374.9,392.2 L350.8,393.6 L322.6,401.1 L308.5,419.2 L294.8,428.9 L291.4,436.2 L278.9,450.9 L279.3,452.0 L272.6,471.3 L275.3,473.7 L275.0,475.6 L269.0,494.6 L265.3,496.7 L249.1,496.2 L241.0,499.5 L236.3,503.5 L222.2,522.5 L216.5,535.5 L186.7,536.4 L172.4,550.3 L145.2,560.0Z"}, {"name": "Timimoune", "ar": "تيميمون", "qte": 0, "nb": 0, "d": "M374.9,392.2 L387.5,399.2 L409.0,414.3 L417.7,415.2 L438.6,421.2 L466.8,416.4 L477.0,412.4 L504.2,412.8 L506.6,411.9 L509.2,412.7 L510.2,415.7 L511.7,414.8 L515.7,415.4 L516.3,416.6 L518.1,396.3 L520.7,387.0 L511.6,341.9 L516.4,324.3 L517.4,316.8 L519.1,262.6 L472.6,287.6 L438.0,309.0 L419.4,327.5 L411.0,340.7 L389.1,354.6 L386.0,364.6 L388.5,377.5 L387.3,382.7 L374.9,392.2Z"}, {"name": "Bordj Badji Mokhtar", "ar": "برج باجي مختار", "qte": 0, "nb": 0, "d": "M185.6,584.9 L475.9,772.8 L477.2,781.2 L475.8,791.2 L483.2,791.0 L486.4,795.0 L496.9,798.0 L500.2,801.2 L500.2,807.1 L505.4,810.5 L506.5,812.4 L510.5,812.4 L512.6,816.0 L515.2,813.9 L516.2,815.1 L518.2,813.8 L522.1,815.3 L525.4,813.4 L525.6,811.7 L526.6,811.4 L531.3,813.7 L531.6,816.3 L535.6,820.4 L534.4,825.4 L536.2,823.2 L540.4,822.3 L539.4,816.9 L535.4,806.9 L528.8,796.7 L528.9,785.1 L525.6,774.1 L520.7,764.5 L516.4,759.4 L508.4,752.8 L505.4,739.1 L496.4,738.3 L488.0,739.5 L488.5,633.4 L436.2,620.8 L419.5,615.7 L353.6,600.5 L226.0,573.3 L185.6,584.9Z"}, {"name": "In Guezzam", "ar": "عين قزام", "qte": 0, "nb": 0, "d": "M505.4,739.3 L508.4,752.8 L516.4,759.4 L520.7,764.5 L525.6,774.1 L528.9,785.1 L528.8,796.7 L533.3,802.8 L537.7,812.2 L540.4,822.3 L539.5,822.6 L541.4,822.2 L543.4,825.2 L545.1,825.3 L548.4,824.4 L549.4,821.9 L551.8,827.1 L563.6,829.1 L571.8,833.7 L577.0,834.9 L575.9,846.9 L577.5,849.7 L576.6,851.1 L577.5,853.5 L574.3,855.0 L573.3,857.8 L574.3,861.8 L570.2,867.7 L570.7,869.1 L581.9,876.7 L700.6,853.6 L780.4,786.0 L796.6,776.2 L789.6,774.5 L784.4,769.3 L773.5,763.9 L772.1,767.4 L769.9,766.6 L764.5,763.7 L763.7,760.7 L760.5,760.8 L758.3,759.4 L758.8,758.6 L757.0,758.7 L755.7,756.4 L749.5,752.8 L735.4,751.4 L734.1,752.0 L735.8,754.1 L734.1,755.4 L733.2,761.8 L728.6,768.8 L726.3,770.4 L722.3,783.5 L698.1,781.7 L696.1,777.3 L680.0,776.4 L663.6,770.9 L649.3,768.2 L645.9,772.2 L646.0,779.3 L647.6,782.2 L641.8,796.6 L638.1,795.3 L628.5,803.0 L622.7,804.8 L613.9,805.3 L615.6,784.1 L614.1,775.1 L612.5,774.8 L609.8,771.5 L607.2,770.5 L603.2,770.9 L598.2,766.0 L589.0,765.2 L586.3,762.7 L585.7,758.1 L579.1,758.1 L569.1,734.7 L562.1,738.4 L505.4,739.3Z"}, {"name": "Tamanrasset", "ar": "تمنراست", "qte": 0, "nb": 0, "d": "M488.0,739.5 L498.4,738.2 L505.4,739.3 L562.1,738.4 L569.1,734.7 L579.1,758.1 L585.7,758.1 L586.3,762.7 L589.0,765.2 L598.2,766.0 L603.2,770.9 L607.2,770.5 L609.8,771.5 L612.5,774.8 L614.1,775.1 L615.6,784.1 L613.9,805.3 L622.7,804.8 L628.5,803.0 L638.1,795.3 L641.8,796.6 L647.6,782.2 L646.0,779.3 L645.9,772.2 L649.3,768.2 L663.6,770.9 L680.0,776.4 L696.1,777.3 L698.1,781.7 L722.3,783.5 L726.3,770.4 L728.6,768.8 L733.2,761.8 L734.1,755.4 L735.8,754.1 L734.1,752.0 L735.4,751.4 L749.5,752.8 L755.7,756.4 L757.0,758.7 L758.8,758.6 L758.3,759.4 L760.5,760.8 L763.7,760.7 L764.5,763.7 L769.9,766.6 L772.1,767.4 L773.5,763.9 L784.4,769.3 L789.6,774.5 L796.6,776.2 L854.8,740.8 L914.9,706.1 L916.4,666.1 L901.7,657.1 L897.2,656.9 L894.0,654.8 L865.4,654.6 L837.8,671.3 L802.3,677.4 L790.0,668.5 L794.3,664.5 L784.1,640.6 L783.0,619.8 L783.9,612.7 L773.1,597.0 L763.9,596.4 L758.8,592.9 L751.0,579.9 L747.8,571.4 L738.0,559.8 L726.9,528.8 L723.8,526.6 L723.6,524.6 L718.9,523.3 L716.6,520.3 L718.4,518.0 L717.7,516.5 L719.0,514.6 L725.1,510.3 L724.4,506.7 L698.5,484.6 L699.0,468.1 L684.2,469.7 L675.8,477.8 L676.8,481.1 L675.2,487.4 L672.0,492.5 L667.8,494.8 L668.0,497.7 L666.6,500.2 L661.8,506.0 L659.6,507.0 L658.0,513.3 L656.6,509.0 L654.4,509.3 L654.6,512.3 L650.9,514.0 L648.2,513.9 L646.1,511.5 L642.3,513.5 L639.6,510.2 L635.3,509.9 L631.9,510.7 L627.5,517.2 L623.5,518.8 L613.7,527.7 L605.8,526.2 L605.3,523.2 L603.1,521.9 L601.5,522.9 L600.8,524.4 L606.3,532.4 L607.2,536.5 L605.2,539.1 L604.2,545.1 L609.7,556.3 L607.5,559.1 L597.8,566.2 L592.1,565.4 L588.9,567.5 L587.4,567.1 L584.1,563.7 L583.2,556.0 L579.9,554.6 L574.6,560.9 L571.4,562.9 L568.6,562.9 L550.3,561.1 L548.7,558.8 L545.1,557.0 L539.4,556.0 L530.1,551.8 L524.1,551.8 L521.6,549.6 L516.2,561.0 L511.6,587.2 L493.2,597.2 L489.0,602.4 L488.0,739.5Z"}, {"name": "Djanet", "ar": "جانت", "qte": 0, "nb": 0, "d": "M738.0,559.8 L747.8,571.4 L751.0,579.9 L758.8,592.9 L763.9,596.4 L773.1,597.0 L783.9,612.7 L783.0,619.8 L784.1,640.6 L794.3,664.5 L790.0,668.5 L802.3,677.4 L837.8,671.3 L865.4,654.6 L894.0,654.8 L897.2,656.9 L901.7,657.1 L916.4,666.1 L914.9,706.0 L1000.0,656.6 L981.0,620.4 L972.2,623.6 L958.3,614.3 L953.9,612.5 L949.4,607.6 L944.3,605.7 L940.4,608.6 L937.5,605.5 L933.1,605.5 L929.7,607.4 L920.6,607.3 L913.8,601.8 L905.2,586.5 L905.1,577.4 L857.4,577.8 L848.9,567.5 L848.7,565.0 L840.1,553.8 L836.4,553.5 L824.2,558.7 L822.7,562.3 L819.1,561.8 L813.0,563.1 L806.2,568.4 L803.5,574.6 L792.9,573.6 L785.8,575.8 L780.4,573.6 L769.9,572.0 L758.2,565.7 L738.1,558.1 L738.0,559.8Z"}, {"name": "Illizi", "ar": "إليزي", "qte": 0, "nb": 0, "d": "M692.3,434.5 L699.0,468.0 L698.5,484.6 L724.4,506.7 L725.1,510.3 L719.0,514.6 L717.7,516.5 L718.4,518.0 L716.6,520.3 L718.9,523.3 L723.6,524.6 L723.8,526.6 L726.9,528.8 L738.1,558.1 L758.2,565.7 L769.9,572.0 L780.4,573.6 L785.6,575.8 L792.9,573.6 L803.5,574.6 L806.2,568.4 L813.0,563.1 L819.1,561.8 L822.7,562.3 L824.2,558.7 L836.4,553.5 L840.1,553.8 L848.7,565.0 L848.9,567.5 L857.4,577.8 L905.1,577.4 L904.9,567.5 L874.3,527.0 L877.0,524.2 L879.8,517.8 L896.7,511.3 L899.2,505.2 L898.6,500.5 L899.7,494.8 L896.5,490.3 L892.8,475.7 L892.9,471.0 L894.3,465.7 L896.7,463.7 L897.4,460.9 L894.5,460.3 L896.9,459.7 L899.7,455.2 L901.5,446.2 L895.3,425.9 L898.6,403.0 L897.1,390.0 L892.7,370.8 L881.0,347.7 L875.0,340.9 L873.9,335.8 L875.1,333.9 L882.0,331.8 L877.9,315.9 L737.6,340.7 L731.6,338.8 L696.4,354.6 L696.7,418.8 L692.3,434.5Z"}, {"name": "Ouargla", "ar": "ورقلة", "qte": 376069.0, "nb": 1.0, "d": "M564.5,387.5 L601.8,414.8 L601.4,415.6 L696.4,354.6 L731.6,338.8 L737.6,340.7 L877.9,315.9 L858.1,241.9 L770.0,246.1 L761.7,243.5 L756.0,240.5 L725.2,230.2 L714.7,216.4 L716.2,202.7 L709.4,205.8 L705.0,198.7 L698.0,193.1 L699.7,184.9 L696.7,181.0 L696.1,178.2 L674.6,177.6 L673.5,180.6 L664.1,173.6 L658.4,183.2 L662.7,204.9 L650.8,222.2 L635.6,236.1 L633.8,246.2 L632.8,267.8 L625.4,283.1 L600.9,352.2 L597.4,354.3 L582.3,380.8 L564.5,387.5Z"}, {"name": "In Salah", "ar": "عين صالح", "qte": 0, "nb": 0, "d": "M464.6,525.0 L470.4,536.5 L488.4,559.4 L489.0,602.4 L493.2,597.2 L511.6,587.2 L516.2,561.0 L521.6,549.6 L524.1,551.8 L530.1,551.8 L539.4,556.0 L545.1,557.0 L548.7,558.8 L550.3,561.1 L568.6,562.9 L571.4,562.9 L574.6,560.9 L579.9,554.6 L583.2,556.0 L584.1,563.7 L587.4,567.1 L588.9,567.5 L592.1,565.4 L598.7,565.8 L609.7,556.3 L604.2,545.1 L605.2,539.1 L607.2,536.5 L606.3,532.4 L600.8,524.4 L601.5,522.9 L603.1,521.9 L605.3,523.2 L605.8,526.2 L613.7,527.7 L623.5,518.8 L627.5,517.2 L631.9,510.7 L635.3,509.9 L639.6,510.2 L642.3,513.5 L646.1,511.5 L648.2,513.9 L650.9,514.0 L654.6,512.3 L654.4,509.3 L656.6,509.0 L658.0,513.3 L659.6,507.0 L661.8,506.0 L666.6,500.2 L668.0,497.7 L667.8,494.8 L672.0,492.5 L675.2,487.4 L676.8,481.1 L675.8,477.8 L677.7,475.6 L684.2,469.7 L699.0,468.1 L692.3,434.5 L696.7,418.8 L696.3,354.6 L601.4,415.6 L601.8,414.8 L564.4,387.4 L540.4,389.1 L518.2,396.2 L516.5,416.3 L514.1,423.0 L507.3,432.5 L505.5,451.6 L501.6,457.6 L501.7,469.4 L505.6,474.7 L500.1,486.9 L499.2,503.7 L494.2,506.9 L493.9,505.4 L490.2,505.8 L488.3,504.2 L482.8,505.8 L480.3,510.4 L464.6,525.0Z"}, {"name": "Béni Abbès", "ar": "بني عباس", "qte": 31480.0, "nb": 1.0, "d": "M153.3,364.1 L164.7,371.5 L182.9,371.3 L195.8,376.7 L210.6,416.2 L226.3,439.6 L227.3,454.1 L240.4,467.1 L246.9,471.4 L275.1,473.6 L272.6,471.3 L279.3,452.0 L278.9,450.9 L291.4,436.2 L294.8,428.9 L308.5,419.2 L322.6,401.1 L350.8,393.6 L374.9,392.2 L387.3,382.7 L388.5,377.5 L386.0,364.6 L389.1,354.6 L411.0,340.7 L419.4,327.5 L438.0,309.0 L423.1,307.1 L414.3,308.3 L405.1,307.1 L391.6,300.3 L369.9,301.5 L355.8,304.0 L342.7,303.3 L316.1,308.8 L305.7,309.7 L302.1,307.0 L298.1,307.7 L284.3,317.4 L246.2,325.7 L245.3,314.2 L241.9,310.8 L234.8,314.4 L231.4,313.4 L218.7,314.6 L210.0,317.7 L197.5,328.8 L180.6,336.1 L166.3,345.9 L163.5,348.7 L161.6,354.1 L153.3,364.1Z"}, {"name": "Tindouf", "ar": "تندوف", "qte": 0, "nb": 0, "d": "M0.0,407.4 L0.0,472.9 L145.2,560.0 L172.4,550.3 L186.7,536.4 L216.5,535.5 L222.2,522.5 L236.3,503.5 L241.0,499.5 L249.1,496.2 L265.3,496.7 L269.0,494.6 L275.1,475.4 L275.1,473.6 L246.9,471.4 L240.4,467.1 L227.3,454.1 L226.3,439.6 L210.6,416.2 L195.8,376.7 L182.9,371.3 L164.7,371.5 L153.3,364.1 L150.2,368.3 L146.0,366.9 L144.3,365.1 L141.3,366.2 L142.5,363.0 L138.5,361.9 L127.7,364.0 L121.1,363.1 L111.0,363.8 L110.3,364.7 L107.4,363.9 L103.0,366.4 L95.5,366.4 L91.5,369.0 L73.5,366.0 L68.6,368.2 L63.8,372.5 L57.1,373.9 L51.2,373.5 L49.9,376.9 L44.7,378.2 L37.6,382.5 L34.4,385.4 L16.3,396.1 L11.4,400.7 L3.9,403.9 L0.0,407.4Z"}, {"name": "Béchar", "ar": "بشار", "qte": 0, "nb": 0, "d": "M236.0,283.1 L237.6,285.8 L236.7,287.4 L236.8,289.7 L237.5,288.5 L239.0,288.9 L238.8,287.5 L239.9,287.1 L240.0,287.9 L240.2,287.9 L240.3,286.0 L241.8,287.2 L241.4,290.4 L243.1,290.6 L242.1,290.2 L243.5,289.7 L242.8,288.0 L243.4,286.3 L243.5,289.2 L244.5,288.8 L245.6,291.7 L246.5,292.5 L247.6,291.4 L248.1,292.7 L248.1,296.7 L244.5,301.0 L243.5,300.6 L242.4,301.7 L243.8,306.9 L241.9,310.8 L245.3,314.2 L246.2,325.7 L284.3,317.4 L298.1,307.7 L302.1,307.0 L305.7,309.7 L316.1,308.8 L342.7,303.3 L355.8,304.0 L369.9,301.5 L391.6,300.3 L405.1,307.1 L414.3,308.3 L423.1,307.1 L438.0,309.0 L406.9,286.8 L408.6,281.1 L402.1,276.8 L400.1,273.3 L400.0,269.8 L402.2,267.5 L399.3,263.7 L399.6,262.5 L402.0,261.4 L399.9,259.2 L401.2,257.6 L400.8,255.8 L402.3,255.6 L400.7,251.3 L400.8,243.4 L403.1,239.2 L405.5,237.6 L410.1,238.4 L410.0,236.7 L412.2,233.0 L412.0,230.1 L408.6,234.7 L403.2,233.8 L399.2,236.4 L384.1,233.1 L371.2,239.1 L370.5,236.2 L367.4,236.1 L368.5,230.7 L365.3,230.5 L365.1,226.2 L363.2,226.1 L359.2,230.2 L359.4,236.3 L356.6,238.0 L360.7,237.7 L363.7,240.0 L360.0,242.5 L346.7,241.1 L343.0,241.7 L322.0,237.3 L315.4,239.2 L309.3,238.0 L308.2,238.8 L296.7,239.1 L293.7,240.7 L280.4,240.8 L277.7,244.8 L281.9,251.8 L283.0,256.1 L242.1,263.9 L242.1,275.1 L243.0,275.5 L239.3,278.0 L238.0,277.1 L236.3,280.4 L237.6,281.8 L236.0,283.1Z"}, {"name": "Naâma", "ar": "النعامة", "qte": 4409504.0, "nb": 4.0, "d": "M335.6,163.8 L337.1,165.1 L339.5,164.8 L342.3,168.5 L342.6,172.2 L339.0,179.5 L338.6,184.0 L343.3,190.7 L348.6,195.2 L347.6,199.0 L344.8,199.8 L352.9,210.1 L371.1,221.1 L365.1,226.1 L365.3,230.5 L368.5,230.7 L367.4,236.1 L370.5,236.2 L371.2,239.1 L384.1,233.1 L399.2,236.4 L403.2,233.8 L408.6,234.7 L418.6,219.2 L417.6,214.7 L418.4,211.8 L416.2,209.7 L416.7,207.6 L414.9,206.7 L415.1,205.4 L415.4,203.2 L418.9,201.6 L420.2,198.6 L418.7,197.8 L420.6,195.9 L418.7,191.3 L420.2,181.5 L424.9,166.5 L422.9,160.9 L427.7,158.7 L426.0,158.5 L424.3,155.1 L422.6,154.6 L422.9,149.6 L420.5,148.3 L416.5,149.8 L416.7,146.0 L412.9,144.8 L407.0,147.8 L404.6,151.7 L402.7,151.7 L402.0,153.8 L394.5,135.5 L390.3,133.6 L381.2,138.5 L374.4,136.9 L373.7,137.7 L372.3,135.8 L367.6,138.9 L365.0,135.8 L361.6,136.8 L358.9,139.5 L347.6,139.7 L339.6,144.7 L337.3,155.7 L338.6,160.4 L336.2,161.9 L335.6,163.8Z"}, {"name": "Sidi Bel Abbès", "ar": "سيدي بلعباس", "qte": 97836675.0, "nb": 8.0, "d": "M365.0,135.8 L367.6,138.9 L372.3,135.8 L373.7,137.7 L374.4,136.9 L381.2,138.5 L390.3,133.6 L394.5,135.5 L402.0,153.8 L402.7,151.7 L404.6,151.7 L405.7,149.1 L409.2,146.2 L412.9,144.8 L415.2,145.4 L415.5,145.4 L416.0,145.2 L419.3,139.4 L421.4,138.0 L418.6,127.0 L415.0,124.9 L410.1,127.3 L409.7,123.3 L407.3,120.6 L407.9,118.4 L413.6,120.7 L415.2,124.2 L417.7,121.0 L414.4,115.7 L409.6,113.2 L408.9,111.1 L404.8,110.9 L405.7,108.6 L402.6,106.7 L405.3,105.4 L404.2,104.7 L405.0,103.5 L404.0,103.1 L404.3,101.5 L408.4,101.1 L408.8,99.5 L407.3,97.8 L408.0,96.0 L411.0,95.2 L410.9,92.8 L409.3,92.3 L409.1,91.1 L410.4,90.2 L409.9,89.3 L413.2,88.0 L411.0,87.3 L408.3,89.2 L407.8,88.3 L410.7,86.6 L411.6,84.7 L410.9,84.0 L405.4,83.1 L404.5,82.0 L402.8,83.6 L399.2,83.5 L400.1,79.8 L398.6,78.9 L396.1,80.4 L394.2,79.7 L392.8,81.6 L393.4,83.4 L391.5,84.3 L390.0,84.8 L388.4,83.5 L383.7,84.5 L382.6,86.3 L380.7,86.9 L379.1,85.8 L377.1,88.5 L375.6,88.2 L376.3,91.9 L373.2,92.8 L372.7,95.5 L370.8,96.5 L375.3,98.4 L372.4,102.4 L373.7,105.8 L376.4,105.9 L374.6,108.1 L377.3,107.6 L376.5,113.6 L381.9,113.0 L382.5,114.9 L381.4,114.8 L381.9,116.1 L379.1,121.3 L375.5,123.2 L377.7,123.5 L378.6,125.0 L373.7,129.3 L369.8,131.0 L365.0,135.8Z"}, {"name": "Tlemcen", "ar": "تلمسان", "qte": 49889286.0, "nb": 10.0, "d": "M312.1,98.6 L320.5,104.5 L324.0,104.1 L324.0,106.9 L327.9,108.6 L328.1,110.4 L335.3,113.4 L329.8,119.6 L331.6,120.1 L335.2,124.8 L337.8,125.5 L333.2,130.4 L336.9,134.5 L336.9,138.2 L339.6,144.7 L347.6,139.7 L358.9,139.5 L361.6,136.8 L364.9,136.0 L369.8,131.0 L373.7,129.3 L378.6,125.0 L377.7,123.5 L375.5,123.2 L379.1,121.3 L381.9,116.1 L381.4,114.8 L382.5,114.9 L381.9,113.0 L376.5,113.6 L377.3,107.6 L374.6,108.1 L376.4,105.9 L373.7,105.8 L372.4,102.4 L375.3,98.4 L368.9,96.4 L368.7,95.0 L364.8,93.4 L360.5,91.8 L359.8,92.4 L358.9,91.0 L356.5,91.9 L350.6,90.5 L349.4,92.8 L346.8,93.7 L344.1,92.4 L344.5,90.6 L342.6,89.5 L333.6,95.2 L332.1,94.5 L328.2,96.6 L322.3,97.6 L315.2,96.0 L312.4,96.9 L312.1,98.6Z"}, {"name": "Aïn Témouchent", "ar": "عين تموشنت", "qte": 10069137.0, "nb": 4.0, "d": "M342.6,89.4 L344.5,90.6 L344.1,92.4 L346.6,93.6 L349.4,92.8 L350.6,90.5 L356.5,91.9 L358.9,91.0 L359.8,92.4 L360.5,91.8 L364.8,93.4 L370.3,96.6 L372.7,95.5 L373.2,92.8 L376.3,91.9 L375.6,88.2 L377.1,88.5 L379.1,85.8 L380.7,86.9 L382.9,86.0 L383.0,84.6 L389.5,83.6 L390.3,82.3 L389.5,81.5 L391.3,80.4 L389.4,75.0 L377.8,78.2 L374.2,78.2 L372.3,77.0 L372.8,78.1 L370.7,78.3 L371.5,79.5 L370.8,79.4 L370.3,76.5 L372.3,75.9 L373.0,74.0 L370.7,74.1 L371.2,72.7 L367.9,70.0 L363.6,73.2 L361.5,73.2 L357.3,83.7 L352.2,86.3 L348.7,86.1 L342.6,89.4ZM348.0,85.3 L347.8,85.5 L348.0,85.6 L348.0,85.3Z"}, {"name": "Oran", "ar": "وهران", "qte": 17112887.0, "nb": 7.0, "d": "M364.3,66.1 L364.3,66.1 L364.3,66.1 L364.3,66.1ZM364.4,66.0 L364.3,66.1 L364.4,66.1 L364.4,66.0ZM364.4,66.0 L364.4,66.1 L364.4,66.1 L364.4,66.0ZM364.6,65.8 L364.6,66.2 L365.0,65.8 L364.6,65.8ZM365.1,65.7 L365.0,65.8 L365.1,65.7 L365.1,65.7ZM365.3,65.6 L365.2,65.7 L365.3,65.6 L365.3,65.6ZM368.1,70.1 L371.2,72.7 L370.7,74.1 L373.0,74.0 L372.3,75.9 L370.3,76.5 L370.8,79.4 L371.5,79.5 L370.6,78.6 L370.7,78.3 L372.8,78.1 L372.3,77.0 L374.2,78.2 L377.8,78.2 L389.4,75.0 L391.3,80.4 L389.4,81.9 L390.3,82.3 L390.0,84.8 L393.4,83.4 L392.8,81.6 L394.9,78.3 L397.3,78.1 L396.4,76.4 L400.0,75.6 L400.6,72.3 L406.5,68.3 L405.0,68.3 L407.0,65.4 L410.3,67.4 L414.0,62.8 L406.1,61.3 L404.5,59.8 L405.4,59.9 L405.3,58.6 L403.1,57.0 L400.8,57.0 L399.1,58.4 L395.8,58.6 L395.1,62.7 L388.8,66.6 L380.8,63.6 L376.9,66.7 L374.0,65.8 L368.1,70.1ZM379.6,63.8 L379.6,63.8 L379.6,63.8 L379.6,63.8ZM379.6,63.8 L379.6,63.8 L379.6,63.8 L379.6,63.8ZM406.9,61.0 L407.0,61.0 L407.9,61.3 L406.9,61.0Z"}, {"name": "Saïda", "ar": "سعيدة", "qte": 15835915.0, "nb": 1.0, "d": "M402.6,106.7 L405.7,108.6 L404.8,110.9 L408.9,111.1 L409.6,113.2 L414.4,115.7 L417.7,121.0 L415.2,124.2 L413.6,120.7 L407.9,118.4 L407.4,121.2 L409.7,123.3 L410.1,127.3 L415.7,125.0 L418.9,128.0 L423.8,129.1 L428.6,133.0 L433.5,133.5 L440.0,129.6 L444.3,133.9 L454.4,127.9 L460.9,129.3 L464.6,123.8 L457.8,121.5 L457.1,120.5 L458.8,119.5 L457.8,117.3 L455.4,118.2 L451.7,113.4 L452.2,109.2 L450.9,107.5 L458.1,103.1 L454.4,98.5 L451.2,97.3 L450.5,95.5 L443.0,96.3 L439.5,99.2 L437.2,98.9 L435.5,97.3 L429.8,100.4 L427.5,99.2 L427.0,97.5 L424.5,97.7 L421.5,96.1 L415.6,96.6 L414.1,92.9 L413.3,95.2 L408.0,96.0 L407.3,97.8 L408.8,99.5 L408.4,101.1 L404.3,101.5 L404.0,103.1 L405.0,103.5 L404.2,104.7 L405.3,105.4 L402.6,106.7Z"}, {"name": "Mascara", "ar": "معسکر", "qte": 15099900.0, "nb": 9.0, "d": "M394.2,79.6 L396.1,80.4 L399.7,79.2 L399.2,83.5 L402.8,83.6 L404.5,82.0 L405.4,83.1 L410.9,84.0 L411.6,84.7 L410.7,86.6 L407.8,88.3 L408.3,89.2 L411.0,87.3 L413.2,88.0 L409.9,89.3 L410.4,90.2 L409.1,91.1 L409.3,92.3 L410.9,92.8 L411.0,95.2 L413.3,95.2 L414.7,92.9 L415.6,96.6 L421.5,96.1 L424.5,97.7 L427.0,97.5 L427.5,99.2 L429.8,100.4 L435.5,97.3 L437.2,98.9 L440.7,98.7 L445.4,92.9 L448.9,90.9 L448.1,90.0 L450.0,88.5 L449.5,87.4 L452.4,86.0 L458.3,87.5 L461.3,84.7 L461.6,82.8 L463.1,82.3 L459.7,79.4 L455.0,78.9 L454.3,77.6 L450.3,77.8 L446.1,75.8 L443.9,76.2 L440.9,72.9 L438.9,74.0 L438.6,73.0 L434.7,74.0 L433.4,72.9 L433.9,71.0 L431.7,68.8 L431.8,67.2 L428.4,66.6 L427.0,68.5 L426.9,67.1 L424.5,67.4 L422.1,64.8 L416.9,65.9 L413.9,63.0 L410.3,67.4 L407.0,65.4 L405.0,68.3 L406.5,68.3 L400.6,72.3 L400.0,75.6 L396.4,76.4 L397.3,78.1 L394.9,78.3 L394.2,79.6Z"}, {"name": "El Bayadh", "ar": "البيض", "qte": 842499.0, "nb": 1.0, "d": "M399.3,263.7 L402.2,267.5 L400.0,269.8 L400.1,273.3 L402.1,276.8 L408.6,281.1 L406.9,286.8 L438.0,309.0 L472.6,287.6 L519.0,262.7 L529.4,252.9 L527.9,236.6 L533.7,233.5 L529.5,219.0 L528.1,207.1 L521.4,194.8 L521.7,192.0 L520.3,190.3 L529.3,190.1 L529.8,182.7 L525.1,183.5 L517.2,181.4 L517.7,178.2 L510.7,177.7 L511.8,175.2 L511.3,172.3 L513.2,169.6 L510.6,167.7 L510.3,165.8 L507.1,165.0 L507.6,160.0 L506.3,157.1 L502.2,154.1 L494.9,155.8 L490.7,152.3 L485.8,150.5 L486.0,148.6 L481.5,142.9 L481.0,139.4 L468.5,140.0 L469.9,130.8 L454.4,127.9 L444.3,133.9 L440.0,129.6 L433.5,133.5 L428.6,133.0 L423.8,129.1 L418.5,127.7 L421.4,138.0 L419.3,139.4 L416.0,145.2 L417.0,146.6 L416.5,149.8 L420.5,148.3 L422.9,149.6 L422.6,154.6 L424.3,155.1 L426.0,158.5 L427.7,158.7 L422.9,160.9 L424.9,166.5 L420.2,181.5 L418.7,191.3 L420.6,195.9 L418.7,197.8 L420.2,198.6 L418.9,201.6 L415.4,203.2 L415.1,205.4 L414.9,206.7 L416.7,207.6 L416.2,209.7 L418.4,211.8 L417.6,214.7 L418.6,219.2 L412.1,230.1 L412.2,233.0 L410.0,236.7 L410.1,238.4 L405.5,237.6 L403.1,239.2 L401.3,242.3 L400.2,246.1 L402.3,255.6 L400.8,255.8 L401.2,257.6 L399.9,259.2 L402.0,261.4 L399.6,262.5 L399.3,263.7Z"}, {"name": "Tiaret", "ar": "تيارت", "qte": 12479853.0, "nb": 3.0, "d": "M443.0,96.3 L450.6,95.5 L451.2,97.3 L454.4,98.5 L458.1,103.1 L450.9,107.5 L452.2,109.2 L451.4,112.4 L455.4,118.2 L457.8,117.3 L458.8,119.5 L457.1,120.5 L457.8,121.5 L464.6,123.8 L460.9,129.3 L469.9,130.8 L468.5,140.0 L481.0,139.4 L481.5,142.9 L484.1,145.8 L489.0,143.1 L487.2,140.5 L495.8,136.3 L496.4,138.5 L500.1,136.6 L500.9,132.0 L505.1,128.1 L516.2,124.8 L521.6,120.0 L526.1,118.4 L527.1,116.4 L534.0,115.7 L533.6,111.2 L537.0,110.3 L539.3,106.5 L540.3,101.6 L547.7,99.2 L544.5,96.8 L547.1,92.6 L548.7,92.1 L547.9,91.2 L548.7,89.3 L544.7,88.4 L544.0,86.3 L541.6,84.8 L535.4,89.1 L533.0,85.6 L517.5,77.9 L517.0,75.2 L520.1,74.8 L520.4,73.5 L516.6,72.8 L518.0,71.6 L510.9,74.3 L503.5,74.9 L501.3,73.0 L500.9,75.0 L498.6,74.6 L496.3,71.4 L492.6,72.1 L491.9,69.1 L484.7,66.6 L483.5,70.9 L481.9,70.5 L479.8,67.8 L477.0,68.8 L475.7,70.7 L470.9,70.3 L470.6,72.0 L468.5,72.0 L468.5,73.5 L465.7,73.7 L465.6,74.8 L463.4,75.5 L461.7,79.1 L459.7,79.4 L463.1,82.3 L461.5,82.9 L459.6,86.8 L457.0,87.5 L453.5,86.1 L451.0,86.4 L449.3,87.5 L450.0,88.5 L448.4,89.1 L448.9,90.9 L445.4,92.9 L443.0,96.3Z"}, {"name": "Relizane", "ar": "غلیزان", "qte": 30012266.0, "nb": 6.0, "d": "M430.5,66.9 L431.8,67.3 L431.7,68.8 L433.9,71.0 L433.4,72.9 L434.7,74.0 L438.6,73.0 L438.9,74.0 L440.9,72.9 L443.9,76.2 L448.2,76.1 L450.3,77.8 L454.3,77.6 L455.0,78.9 L459.6,79.5 L461.7,79.1 L463.4,75.5 L465.6,74.8 L465.7,73.7 L468.5,73.5 L468.7,71.8 L470.6,72.0 L470.9,70.3 L475.7,70.7 L477.0,68.8 L480.3,67.8 L481.8,65.7 L481.0,64.0 L481.9,62.0 L483.6,61.6 L484.4,63.3 L486.0,63.6 L488.6,61.0 L486.1,60.1 L486.8,59.8 L481.8,53.6 L475.2,55.2 L471.6,53.3 L470.3,51.1 L468.9,51.1 L469.7,50.6 L465.6,51.9 L464.4,48.1 L463.3,48.4 L465.2,46.6 L465.1,45.2 L463.9,45.2 L462.8,41.7 L460.3,42.4 L460.3,41.7 L457.8,43.2 L453.0,42.6 L451.3,45.3 L449.4,45.6 L448.5,47.3 L450.0,49.5 L451.5,49.8 L450.1,51.1 L450.9,52.7 L446.0,53.0 L444.7,54.1 L444.6,53.3 L443.5,53.9 L441.9,53.1 L440.0,55.0 L440.7,56.4 L442.3,56.3 L440.9,58.2 L441.5,59.9 L438.4,62.6 L436.4,61.9 L434.4,63.0 L432.5,64.2 L433.3,65.2 L431.3,65.3 L430.5,66.9Z"}, {"name": "Mostaganem", "ar": "مستغانم", "qte": 6495850.0, "nb": 2.0, "d": "M413.9,63.0 L416.9,65.9 L422.1,64.8 L424.5,67.4 L426.9,67.1 L427.1,68.5 L428.4,66.7 L430.5,66.9 L431.3,65.3 L433.3,65.2 L432.5,64.2 L435.7,62.2 L438.4,62.6 L441.8,59.1 L440.9,58.2 L442.3,56.3 L440.7,56.4 L440.0,55.0 L441.9,53.1 L443.5,53.9 L444.6,53.3 L444.7,54.1 L446.0,53.0 L450.9,52.7 L450.1,51.1 L451.5,49.8 L450.0,49.5 L448.5,47.3 L452.9,43.4 L455.3,36.4 L451.3,36.6 L441.3,41.9 L436.1,43.2 L435.2,44.8 L433.4,46.0 L429.5,47.3 L425.7,50.9 L420.7,59.4 L413.9,63.0ZM434.0,45.4 L434.0,45.4 L434.1,45.3 L434.0,45.4Z"}, {"name": "Laghouat", "ar": "الأغواط", "qte": 1143095.0, "nb": 3.0, "d": "M484.1,145.8 L486.0,148.6 L485.7,150.4 L490.7,152.3 L494.3,155.6 L502.2,154.1 L506.3,157.1 L507.6,160.0 L507.1,165.0 L510.3,165.8 L510.6,167.7 L513.2,169.6 L511.3,172.3 L511.8,175.2 L510.7,177.7 L517.7,178.2 L517.2,181.4 L525.1,183.5 L529.8,182.7 L529.3,190.1 L520.3,190.3 L521.7,192.0 L521.4,194.8 L524.8,201.8 L526.9,203.9 L527.9,207.2 L552.5,205.6 L564.6,202.7 L583.7,206.7 L583.0,201.3 L574.9,197.0 L592.5,196.5 L594.6,195.1 L595.6,195.7 L596.6,194.3 L597.2,195.3 L599.3,194.6 L605.2,196.8 L607.0,196.0 L636.2,198.2 L629.4,187.9 L620.5,180.4 L617.2,178.3 L599.1,172.3 L596.0,167.8 L587.1,161.0 L575.3,158.0 L571.8,151.9 L571.3,150.1 L572.2,149.6 L568.9,143.6 L569.3,140.9 L568.4,139.2 L567.3,139.3 L567.0,136.9 L564.1,137.7 L564.4,136.9 L561.1,135.5 L555.9,139.8 L556.0,142.5 L554.4,142.0 L549.3,143.9 L546.2,143.0 L541.2,138.1 L538.9,134.3 L537.9,134.4 L535.2,127.7 L534.0,115.7 L527.1,116.4 L526.1,118.4 L521.6,120.0 L516.2,124.8 L505.1,128.1 L500.9,132.0 L500.1,136.6 L496.4,138.5 L495.8,136.3 L487.2,140.5 L489.0,143.1 L484.1,145.8Z"}, {"name": "El Menia", "ar": "المنيعة", "qte": 413429.0, "nb": 1.0, "d": "M511.6,341.9 L520.7,387.0 L518.1,396.3 L540.4,389.1 L564.5,387.5 L582.3,380.8 L597.4,354.3 L600.9,352.2 L625.4,283.1 L632.8,267.8 L633.3,255.9 L631.9,254.4 L630.6,254.7 L624.1,252.1 L621.0,249.3 L614.3,248.3 L614.1,247.1 L612.3,247.4 L611.9,246.5 L579.9,241.8 L562.6,237.4 L541.5,229.7 L529.6,219.6 L533.7,233.5 L527.9,236.6 L529.4,252.9 L519.1,262.6 L517.4,316.8 L516.4,324.3 L511.6,341.9Z"}, {"name": "Tissemsilt", "ar": "تسمسيلت", "qte": 594822.0, "nb": 1.0, "d": "M480.3,67.8 L481.9,70.5 L483.4,70.9 L484.5,70.0 L484.7,66.6 L487.7,68.3 L488.9,67.7 L492.0,69.2 L492.2,71.8 L496.3,71.4 L498.6,74.6 L500.9,75.0 L501.3,73.0 L503.5,74.9 L510.9,74.3 L517.9,71.6 L516.6,72.8 L520.1,73.0 L520.1,74.8 L528.6,74.2 L528.6,71.9 L530.2,70.5 L523.8,69.1 L523.0,66.5 L524.1,65.4 L529.3,65.8 L531.4,58.5 L527.8,58.2 L525.9,56.2 L523.0,56.0 L522.0,54.3 L515.8,55.6 L515.8,53.7 L510.4,57.6 L510.1,59.0 L508.4,59.3 L507.0,57.1 L499.2,55.5 L495.2,51.9 L495.3,50.9 L492.5,53.1 L492.4,54.7 L487.2,55.9 L488.1,56.5 L486.7,58.3 L487.7,58.7 L486.1,60.1 L488.5,61.1 L486.0,63.6 L484.4,63.3 L483.6,61.6 L481.9,62.0 L481.0,64.0 L481.8,65.7 L480.3,67.8Z"}, {"name": "Ghardaia", "ar": "غرداية", "qte": 12082359.0, "nb": 9.0, "d": "M527.9,207.2 L529.6,219.6 L541.5,229.7 L562.6,237.4 L579.9,241.8 L606.6,245.1 L609.6,246.7 L614.1,247.1 L614.3,248.3 L620.3,249.0 L624.1,252.1 L630.6,254.7 L631.9,254.4 L633.3,255.9 L635.6,236.1 L650.8,222.2 L662.6,204.9 L636.2,198.2 L607.0,196.0 L605.2,196.8 L599.3,194.6 L597.2,195.3 L596.6,194.3 L595.6,195.7 L594.6,195.1 L592.5,196.5 L574.9,197.0 L583.0,201.3 L583.7,206.7 L564.6,202.7 L552.5,205.6 L527.9,207.2Z"}, {"name": "Chlef", "ar": "الشلف", "qte": 7853852.0, "nb": 5.0, "d": "M452.9,42.3 L456.8,43.3 L462.8,41.7 L463.9,45.2 L465.2,45.3 L465.2,46.6 L463.3,48.4 L464.4,48.1 L465.6,51.9 L469.7,50.6 L468.9,51.1 L470.3,51.1 L471.6,53.3 L475.2,55.2 L481.8,53.6 L486.7,59.8 L487.7,58.6 L486.7,58.4 L486.9,57.1 L488.1,56.5 L487.2,55.9 L492.4,54.7 L492.5,53.1 L493.2,53.4 L495.2,50.9 L499.2,55.5 L502.0,56.7 L502.6,55.1 L502.7,53.2 L499.8,51.6 L500.3,50.9 L498.2,48.6 L498.8,46.5 L497.0,46.9 L495.4,45.5 L496.2,44.6 L495.4,43.6 L498.4,42.0 L494.1,41.0 L496.9,38.8 L493.9,36.5 L493.3,34.1 L497.5,32.3 L500.5,29.0 L501.5,25.8 L491.7,27.1 L485.0,25.8 L481.6,28.1 L476.8,27.7 L465.1,30.8 L462.7,34.0 L455.3,36.4 L452.9,42.3ZM463.9,31.4 L463.9,31.5 L463.9,31.5 L463.9,31.4Z"}, {"name": "Aïn Defla", "ar": "عين الدفلى", "qte": 20844601.0, "nb": 2.0, "d": "M493.3,34.1 L493.9,36.5 L496.9,38.8 L494.1,41.0 L498.4,42.0 L495.4,43.6 L496.2,44.6 L495.4,45.5 L497.0,46.9 L498.8,46.5 L498.2,48.6 L500.3,50.9 L499.8,51.6 L502.7,53.3 L502.1,56.6 L507.0,57.1 L508.4,59.3 L510.1,59.0 L510.4,57.6 L515.8,53.7 L515.8,55.6 L522.0,54.3 L523.0,56.0 L525.9,56.2 L527.8,58.2 L531.4,58.5 L533.8,56.4 L533.1,54.8 L537.6,55.0 L538.4,49.8 L540.4,50.2 L544.7,48.2 L545.4,46.3 L544.1,45.5 L544.9,45.1 L544.8,44.7 L541.6,44.1 L540.7,42.4 L541.5,41.6 L539.9,41.2 L541.5,39.4 L541.4,37.6 L544.5,37.7 L546.5,36.3 L543.6,35.8 L543.0,35.1 L543.9,34.4 L541.4,34.1 L540.7,32.6 L528.5,32.5 L527.9,31.6 L522.2,30.9 L515.4,32.7 L506.3,31.2 L505.7,33.3 L502.2,35.4 L498.9,30.5 L493.3,34.1Z"}, {"name": "Ouled Djellal", "ar": "اولاد جلال", "qte": 0, "nb": 0, "d": "M621.3,138.7 L620.2,140.0 L622.3,142.1 L626.6,142.7 L627.6,143.4 L627.4,145.5 L632.7,146.4 L633.9,147.8 L631.2,147.7 L628.0,150.4 L625.0,150.6 L624.1,151.6 L625.1,152.9 L639.8,158.5 L642.1,161.3 L649.4,162.7 L650.3,164.5 L654.7,164.0 L656.3,166.3 L665.2,168.4 L664.0,170.0 L664.1,173.6 L673.5,180.6 L676.6,174.8 L675.1,170.7 L674.6,162.0 L672.2,158.1 L674.5,150.5 L677.6,146.4 L679.3,141.8 L671.2,135.4 L673.6,132.0 L670.3,129.4 L674.6,127.0 L673.0,125.8 L675.6,124.6 L674.8,123.2 L676.3,121.0 L670.0,113.5 L667.2,113.0 L668.0,111.0 L667.0,108.2 L662.9,108.8 L656.9,107.6 L649.6,109.2 L647.4,109.9 L645.2,112.7 L642.9,113.0 L645.8,115.1 L643.5,116.0 L641.9,115.2 L637.7,117.2 L626.8,117.1 L624.4,120.7 L619.4,124.1 L620.5,124.7 L621.3,130.5 L624.2,132.7 L623.5,134.1 L627.6,136.1 L625.8,137.8 L621.3,138.7Z"}, {"name": "Tipaza", "ar": "تيبازة", "qte": 678160.0, "nb": 3.0, "d": "M498.9,29.7 L502.2,35.4 L505.7,33.3 L505.5,31.9 L506.3,31.2 L515.4,32.7 L522.2,30.9 L527.9,31.6 L528.5,32.5 L539.7,32.6 L541.6,31.2 L541.0,30.3 L545.3,30.5 L546.4,29.3 L545.4,27.7 L547.8,27.5 L551.4,24.4 L553.1,24.6 L556.5,22.5 L554.9,21.2 L556.1,20.4 L555.1,18.8 L543.1,24.0 L537.2,23.9 L535.7,21.9 L533.1,21.4 L517.3,25.1 L512.0,24.6 L510.6,25.1 L501.5,25.8 L500.5,29.0 L498.9,29.7ZM509.4,25.0 L509.4,25.0 L509.4,25.0 L509.4,25.0ZM509.5,25.0 L509.5,25.0 L509.5,25.0 L509.5,25.0ZM528.9,22.2 L528.9,22.2 L528.9,22.2 L528.9,22.2ZM549.7,21.1 L549.7,21.1 L549.7,21.1 L549.7,21.1Z"}, {"name": "Médéa", "ar": "المدية", "qte": 15775718.0, "nb": 4.0, "d": "M523.0,66.6 L523.8,69.1 L530.2,70.5 L528.6,71.9 L528.6,74.2 L530.0,78.6 L535.0,78.3 L540.6,76.8 L541.2,75.8 L547.3,79.4 L550.3,78.2 L554.1,73.4 L558.3,70.9 L559.6,71.4 L559.8,67.3 L558.2,62.8 L559.8,61.5 L564.5,61.0 L565.7,65.1 L567.3,64.9 L567.7,69.0 L574.1,67.7 L575.9,65.2 L575.7,62.9 L577.4,61.3 L580.7,64.5 L583.7,63.3 L582.7,61.8 L584.8,61.6 L590.9,69.5 L590.9,63.9 L589.0,61.5 L593.7,60.2 L592.4,59.5 L595.1,58.3 L594.6,56.6 L591.3,51.8 L584.9,50.9 L583.8,49.4 L586.2,49.5 L588.3,47.7 L589.2,46.8 L587.8,44.9 L588.3,43.3 L591.5,42.6 L592.0,41.0 L589.6,39.2 L590.7,36.9 L593.2,35.7 L590.9,33.1 L592.0,31.8 L588.9,30.5 L585.2,33.2 L579.0,28.2 L577.8,29.2 L574.0,28.7 L573.1,30.0 L573.8,31.3 L571.0,33.4 L569.4,32.1 L567.7,33.2 L567.7,31.9 L566.7,31.4 L567.1,33.9 L565.1,35.7 L561.6,35.7 L561.1,32.9 L560.1,32.8 L556.4,35.0 L549.8,34.6 L544.6,37.7 L541.4,37.6 L541.5,39.4 L539.9,41.2 L541.5,41.6 L540.7,42.4 L541.7,44.1 L544.8,44.7 L544.7,48.2 L540.4,50.2 L538.4,49.8 L538.5,53.8 L537.5,55.1 L533.0,54.8 L533.8,56.4 L531.6,57.7 L529.3,65.8 L524.1,65.4 L523.0,66.6Z"}, {"name": "Algiers", "ar": "الجزائر", "qte": 11318128.0, "nb": 6.0, "d": "M554.9,21.1 L559.1,22.0 L560.9,23.7 L562.4,23.1 L564.2,24.6 L567.7,22.5 L567.4,24.6 L570.0,24.5 L571.8,21.0 L574.5,20.9 L577.2,19.1 L577.0,18.0 L577.7,18.8 L583.0,17.5 L583.0,15.6 L581.5,16.0 L582.1,14.8 L575.8,13.1 L575.0,15.8 L570.4,16.7 L567.6,15.7 L568.0,14.4 L565.1,12.9 L559.5,13.6 L558.9,15.3 L557.8,15.8 L557.2,15.6 L557.0,15.6 L556.8,15.7 L557.0,16.9 L555.1,18.8 L556.1,20.6 L554.9,21.1ZM568.0,14.9 L568.0,15.6 L568.6,15.7 L568.0,14.9Z"}, {"name": "Blida", "ar": "البليدة", "qte": 25218456.0, "nb": 12.0, "d": "M539.3,32.6 L543.9,34.4 L543.2,35.6 L546.2,36.6 L549.8,34.6 L556.4,35.0 L560.1,32.8 L561.1,32.9 L561.6,35.7 L565.1,35.7 L567.1,33.9 L566.7,31.4 L567.7,33.2 L569.4,32.1 L571.0,33.4 L573.8,31.3 L573.1,30.0 L574.0,28.7 L578.4,28.8 L579.5,25.8 L578.1,25.3 L579.1,24.6 L578.0,22.9 L579.2,22.0 L577.2,22.7 L576.1,20.3 L574.6,20.1 L573.2,21.6 L571.8,21.0 L570.6,24.3 L567.4,24.6 L567.7,22.5 L566.8,22.6 L564.2,24.6 L562.4,23.1 L560.9,23.7 L559.1,22.0 L555.5,21.5 L556.3,23.4 L551.4,24.4 L547.8,27.5 L545.4,27.8 L546.4,29.3 L545.3,30.5 L541.8,29.9 L541.6,31.2 L539.3,32.6Z"}, {"name": "Tizi Ouzou", "ar": "تيزي وزو", "qte": 102134694.0, "nb": 32.0, "d": "M599.3,21.2 L600.1,25.5 L603.5,26.7 L605.6,29.8 L610.6,30.7 L621.8,30.4 L624.2,29.4 L624.8,30.4 L630.6,30.0 L634.8,28.5 L640.0,24.0 L639.1,22.8 L642.1,19.6 L638.1,18.1 L638.2,17.2 L641.3,16.2 L642.9,17.3 L644.5,16.1 L644.6,14.1 L641.2,9.9 L634.3,8.5 L631.7,9.5 L627.4,8.6 L614.7,9.0 L614.9,11.4 L611.7,13.5 L611.6,14.9 L609.4,15.0 L608.9,16.2 L607.8,15.2 L606.5,15.7 L605.5,18.4 L607.3,20.0 L604.2,19.4 L604.5,21.8 L602.6,20.7 L599.3,21.2Z"}, {"name": "Bouira", "ar": "البويرة", "qte": 398308.0, "nb": 2.0, "d": "M578.8,27.7 L585.2,33.2 L588.9,30.5 L591.9,31.7 L590.9,33.1 L593.2,35.5 L590.7,36.9 L589.6,39.2 L592.1,41.2 L591.5,42.7 L588.3,43.3 L587.8,44.9 L589.2,46.8 L586.2,49.5 L583.8,49.4 L584.1,50.4 L591.3,51.8 L594.5,56.8 L595.7,55.3 L599.3,55.6 L600.7,57.4 L603.2,57.8 L604.0,59.7 L605.8,59.8 L608.7,57.7 L614.6,59.4 L613.6,56.7 L616.4,50.8 L619.7,48.6 L621.0,44.5 L620.2,44.2 L624.2,42.6 L626.1,40.3 L629.3,40.5 L631.7,37.7 L630.0,35.8 L631.7,35.0 L632.1,31.6 L629.5,29.4 L610.0,30.7 L605.6,29.8 L603.5,26.7 L601.7,26.8 L599.2,24.1 L589.0,22.9 L584.4,26.1 L579.6,25.6 L578.8,27.7Z"}, {"name": "M'Sila", "ar": "المسيلة", "qte": 43332500.0, "nb": 4.0, "d": "M582.5,64.2 L583.2,66.6 L587.5,70.3 L598.2,77.6 L598.0,80.9 L596.0,82.1 L596.9,85.7 L586.9,92.4 L589.7,96.9 L589.4,98.3 L593.6,97.0 L592.4,99.8 L591.2,99.9 L592.7,101.8 L592.2,107.3 L595.3,108.0 L595.6,111.1 L598.8,110.2 L607.7,112.2 L609.2,120.2 L608.4,124.1 L612.5,127.9 L611.7,131.8 L617.6,135.1 L620.5,138.9 L621.9,137.8 L625.8,137.8 L627.6,136.1 L623.5,134.1 L624.2,132.7 L621.3,130.5 L620.5,124.7 L619.4,124.1 L624.4,120.7 L626.8,117.1 L637.7,117.2 L641.9,115.2 L643.3,116.1 L645.3,115.4 L642.9,113.0 L645.2,112.7 L647.4,109.9 L659.8,107.2 L661.6,104.2 L662.8,104.3 L661.6,103.5 L661.5,97.1 L659.8,96.5 L660.0,95.6 L656.0,94.1 L649.3,93.9 L648.9,92.7 L651.7,90.6 L652.9,91.0 L655.0,88.1 L656.1,83.3 L654.4,75.0 L658.8,78.3 L661.1,75.5 L661.2,77.0 L663.3,75.3 L665.6,75.4 L667.2,77.5 L671.4,75.9 L677.8,70.4 L670.0,69.5 L668.5,65.8 L665.9,66.2 L662.6,64.2 L663.5,63.0 L659.6,64.0 L659.3,61.7 L656.7,61.7 L653.8,58.5 L647.4,59.3 L642.6,62.2 L641.1,60.7 L642.0,58.7 L638.9,59.9 L639.7,61.7 L633.2,61.0 L634.9,57.1 L638.7,56.1 L637.1,54.3 L636.9,50.8 L635.8,50.5 L629.0,53.4 L622.6,51.4 L617.5,52.8 L616.4,50.9 L613.6,56.8 L614.6,59.4 L608.7,57.7 L605.8,59.8 L604.0,59.7 L603.2,57.8 L600.7,57.4 L599.3,55.6 L595.7,55.3 L595.2,56.8 L594.0,56.8 L595.1,58.3 L592.4,59.5 L593.7,60.2 L589.0,61.5 L590.9,63.9 L590.9,69.5 L584.8,61.6 L582.7,61.8 L583.7,63.3 L582.5,64.2Z"}, {"name": "Djelfa", "ar": "الجلفة", "qte": 1130273.0, "nb": 2.0, "d": "M516.9,76.5 L518.1,78.4 L533.0,85.6 L535.4,89.1 L541.6,84.8 L544.0,86.3 L544.7,88.4 L548.7,89.3 L547.9,91.2 L548.7,92.1 L547.1,92.6 L544.5,96.8 L547.7,99.2 L540.4,101.5 L539.3,106.5 L537.0,110.3 L533.6,111.2 L535.2,127.7 L537.9,134.4 L538.9,134.3 L543.6,140.8 L546.5,143.3 L549.3,143.9 L554.4,142.0 L556.0,142.5 L555.9,139.8 L561.1,135.5 L564.4,136.9 L564.1,137.7 L567.0,136.9 L567.3,139.3 L568.4,139.2 L569.3,140.9 L568.9,143.6 L572.2,149.6 L571.3,150.1 L571.8,151.9 L575.3,158.0 L587.1,161.0 L596.0,167.8 L599.1,172.3 L617.2,178.3 L620.5,180.4 L629.4,187.9 L636.3,198.4 L658.7,204.1 L661.5,204.7 L662.4,204.9 L662.7,204.9 L662.7,204.9 L658.4,183.2 L664.1,173.6 L664.0,170.0 L665.2,168.4 L656.3,166.3 L654.7,164.0 L650.3,164.5 L649.4,162.7 L642.1,161.3 L639.8,158.5 L624.8,152.7 L624.1,151.5 L625.0,150.6 L628.0,150.4 L631.2,147.7 L633.9,147.8 L632.7,146.4 L627.4,145.5 L627.6,143.4 L626.6,142.7 L622.3,142.1 L620.2,140.0 L621.6,138.7 L620.4,138.9 L617.6,135.1 L611.7,131.8 L612.5,127.9 L608.4,124.1 L609.2,120.2 L607.7,112.2 L598.8,110.2 L595.6,111.1 L595.3,108.0 L592.2,107.3 L592.7,101.8 L591.2,99.9 L592.4,99.8 L593.6,97.0 L589.4,98.3 L589.7,96.9 L586.9,92.4 L596.9,85.7 L596.0,82.1 L598.0,80.9 L597.4,76.4 L587.5,70.3 L583.2,66.6 L582.5,64.2 L580.7,64.5 L578.4,62.9 L578.1,61.0 L575.7,62.9 L575.9,65.2 L574.1,67.7 L567.6,69.0 L567.3,64.9 L565.7,65.1 L564.2,60.7 L558.2,62.0 L559.8,67.3 L559.5,71.5 L558.3,70.9 L554.1,73.4 L550.3,78.2 L547.3,79.4 L541.2,75.8 L540.6,76.8 L535.0,78.3 L530.0,78.6 L528.6,74.2 L517.5,74.9 L516.9,76.5Z"}, {"name": "Béjaïa", "ar": "بجاية", "qte": 310683463.0, "nb": 7.0, "d": "M630.0,35.8 L631.7,37.7 L631.2,40.2 L632.8,42.1 L642.6,40.2 L642.7,35.5 L647.5,33.9 L650.5,30.2 L654.3,29.2 L654.4,26.7 L662.9,27.8 L664.3,26.4 L663.9,25.2 L666.1,25.4 L666.2,24.6 L671.1,27.4 L669.8,28.7 L670.6,30.3 L669.6,33.8 L670.9,33.4 L670.8,35.2 L674.2,34.9 L676.4,34.1 L675.4,32.4 L678.5,29.7 L678.0,28.4 L682.2,27.4 L684.8,24.8 L683.7,23.4 L682.0,23.3 L682.6,21.4 L681.8,20.7 L674.1,21.7 L666.5,19.0 L665.1,17.3 L666.5,15.1 L662.3,14.3 L662.1,13.5 L659.6,13.0 L657.6,11.4 L649.7,9.2 L641.2,9.9 L644.4,13.6 L644.5,16.1 L642.9,17.3 L641.3,16.2 L638.3,17.0 L638.1,18.1 L642.2,20.2 L639.1,22.8 L640.0,24.0 L637.9,26.1 L630.6,30.0 L632.1,32.5 L631.7,35.0 L630.0,35.8ZM660.2,13.1 L660.2,13.1 L660.3,13.1 L660.2,13.1ZM660.3,13.1 L660.3,13.1 L660.3,13.1 L660.3,13.1ZM660.4,13.1 L660.4,13.2 L660.4,13.1 L660.4,13.1ZM661.1,12.7 L661.1,12.7 L661.1,12.7 L661.1,12.7ZM661.1,12.7 L661.1,12.7 L661.1,12.7 L661.1,12.7ZM661.1,12.7 L661.1,12.7 L661.1,12.7 L661.1,12.7ZM661.2,12.7 L661.2,12.7 L661.2,12.7 L661.2,12.7ZM661.2,12.6 L661.2,12.7 L661.2,12.7 L661.2,12.6ZM661.2,12.6 L661.2,12.6 L661.2,12.6 L661.2,12.6ZM661.2,12.7 L661.3,12.7 L661.3,12.7 L661.4,12.7 L661.3,12.6 L661.4,12.6 L661.4,12.6 L661.4,12.6 L661.2,12.7ZM661.2,12.6 L661.2,12.6 L661.2,12.6 L661.2,12.6ZM661.2,12.6 L661.3,12.6 L661.3,12.6 L661.2,12.6ZM661.2,12.7 L661.2,12.7 L661.2,12.7 L661.2,12.7ZM661.2,12.6 L661.3,12.6 L661.3,12.6 L661.2,12.6ZM661.3,12.7 L661.3,12.7 L661.3,12.7 L661.3,12.7ZM661.3,12.6 L661.3,12.6 L661.3,12.6 L661.3,12.6ZM661.3,12.6 L661.3,12.6 L661.3,12.6 L661.3,12.6ZM661.3,12.7 L661.3,12.7 L661.3,12.7 L661.3,12.7ZM661.3,12.6 L661.3,12.6 L661.3,12.6 L661.3,12.6ZM661.3,12.7 L661.3,12.7 L661.3,12.7 L661.3,12.7ZM661.4,12.6 L661.4,12.6 L661.4,12.6 L661.4,12.6ZM661.4,12.6 L661.4,12.6 L661.4,12.6 L661.4,12.6ZM661.3,12.7 L661.3,12.7 L661.4,12.7 L661.3,12.7ZM661.4,12.6 L661.4,12.6 L661.4,12.6 L661.4,12.6ZM661.4,12.6 L661.4,12.6 L661.4,12.6 L661.4,12.6ZM661.4,12.6 L661.4,12.6 L661.4,12.6 L661.4,12.6ZM661.4,12.6 L661.4,12.6 L661.4,12.6 L661.4,12.6ZM661.4,12.6 L661.4,12.6 L661.4,12.6 L661.4,12.6ZM661.4,12.6 L661.4,12.6 L661.4,12.6 L661.4,12.6ZM661.4,12.6 L661.4,12.6 L661.4,12.6 L661.4,12.6ZM661.4,12.7 L661.4,12.7 L661.4,12.7 L661.4,12.7ZM661.4,12.6 L661.4,12.6 L661.4,12.6 L661.4,12.6ZM661.4,12.6 L661.4,12.6 L661.4,12.6 L661.4,12.6ZM661.4,12.6 L661.4,12.6 L661.4,12.6 L661.4,12.6Z"}, {"name": "Sétif", "ar": "سطيف", "qte": 75798217.0, "nb": 10.0, "d": "M648.3,31.8 L651.2,33.1 L650.3,36.9 L652.2,38.5 L658.8,38.1 L661.0,36.9 L663.8,37.7 L667.0,42.6 L669.3,43.1 L669.2,44.8 L670.9,46.1 L668.8,47.0 L670.9,48.9 L669.9,51.5 L666.9,54.1 L667.9,59.6 L663.1,60.0 L663.5,63.4 L662.6,64.2 L665.9,66.3 L668.5,65.8 L670.0,69.5 L680.2,71.2 L682.1,68.2 L681.8,66.0 L685.0,64.0 L686.8,64.3 L687.4,63.0 L692.7,64.9 L693.8,63.9 L695.4,64.4 L697.3,62.0 L694.3,61.1 L694.4,59.7 L697.8,56.9 L700.6,56.3 L706.8,61.1 L705.9,58.8 L711.1,55.5 L708.5,53.1 L710.1,52.1 L709.6,48.1 L705.7,47.3 L705.8,43.8 L708.1,42.9 L703.2,38.3 L703.5,36.1 L700.3,35.2 L700.7,32.7 L697.9,30.8 L698.3,27.0 L697.0,25.7 L694.2,27.1 L691.3,25.8 L689.0,27.5 L686.7,27.3 L685.9,23.8 L684.2,23.8 L684.8,25.0 L683.6,26.5 L678.0,28.4 L678.5,29.7 L675.4,32.4 L676.4,34.1 L674.2,34.9 L670.8,35.2 L670.9,33.4 L669.6,33.8 L670.6,30.3 L669.8,28.7 L671.1,27.4 L666.2,24.6 L666.1,25.4 L663.9,25.2 L664.3,26.4 L662.9,27.8 L654.4,26.7 L654.3,29.2 L648.3,31.8Z"}, {"name": "Bordj Bou Arreridj", "ar": "برج بوعريريج", "qte": 8398148.0, "nb": 6.0, "d": "M616.4,50.9 L617.5,52.8 L622.6,51.4 L629.0,53.4 L636.9,50.8 L637.1,54.3 L638.7,56.1 L634.9,57.1 L633.2,61.0 L639.7,61.7 L638.9,59.9 L642.0,58.7 L641.1,60.7 L642.6,62.2 L647.4,59.3 L653.7,58.5 L656.7,61.7 L659.3,61.7 L659.6,64.0 L660.8,64.2 L663.0,63.1 L663.1,60.0 L667.9,59.7 L666.9,54.1 L670.0,51.4 L670.9,48.9 L668.8,47.0 L670.9,46.1 L669.2,44.8 L669.1,42.8 L667.0,42.6 L663.8,37.7 L661.0,36.9 L658.8,38.1 L652.2,38.5 L650.3,36.9 L651.2,33.1 L648.3,31.8 L647.5,33.9 L642.7,35.5 L642.6,40.2 L632.8,42.1 L631.1,38.8 L629.3,40.5 L626.1,40.3 L624.2,42.6 L620.2,44.2 L621.0,44.5 L619.7,48.6 L616.4,50.9Z"}, {"name": "Jijel", "ar": "جيجل", "qte": 5541615.0, "nb": 3.0, "d": "M681.7,21.4 L682.6,21.4 L682.0,23.3 L685.9,23.8 L686.3,27.0 L688.9,27.5 L691.3,25.8 L694.2,27.1 L698.3,25.0 L702.8,26.5 L706.3,25.8 L709.3,22.7 L720.6,24.6 L725.0,22.4 L725.9,23.6 L731.9,25.0 L732.7,22.7 L731.8,22.1 L733.7,21.8 L734.5,20.4 L727.7,17.5 L726.4,11.2 L722.6,10.5 L723.4,8.3 L722.2,7.1 L708.3,12.3 L700.3,13.6 L699.1,12.5 L694.8,13.0 L692.3,14.8 L690.2,14.8 L687.6,18.6 L685.6,19.8 L684.6,19.7 L684.6,20.1 L684.4,20.3 L682.6,20.3 L682.5,20.8 L681.7,21.4ZM682.4,20.8 L682.4,20.8 L682.4,20.8 L682.4,20.8ZM684.5,19.9 L684.5,19.9 L684.5,19.9 L684.5,19.9ZM686.8,19.0 L686.8,19.0 L686.8,19.0 L686.8,19.0ZM689.1,15.5 L689.1,15.6 L689.1,15.6 L689.1,15.5ZM690.8,14.5 L690.8,14.6 L691.0,14.6 L690.8,14.5ZM691.8,14.7 L691.8,14.8 L691.8,14.8 L691.8,14.7ZM691.9,14.7 L691.9,14.7 L691.9,14.7 L691.9,14.7ZM692.9,13.8 L692.9,13.9 L693.0,13.8 L692.9,13.8ZM693.1,13.7 L693.1,13.8 L693.1,13.8 L693.1,13.7Z"}, {"name": "Batna", "ar": "باتنة", "qte": 21211125.0, "nb": 1.0, "d": "M648.9,92.5 L649.3,93.9 L656.0,94.1 L660.7,96.9 L662.2,96.3 L666.7,98.2 L668.3,100.3 L670.6,99.5 L675.3,100.8 L676.1,98.7 L685.1,98.7 L689.1,97.1 L689.3,94.5 L684.9,92.8 L684.2,91.0 L689.3,91.4 L697.6,87.2 L704.0,90.9 L708.2,90.6 L702.9,94.4 L705.1,97.0 L703.1,99.7 L704.9,99.3 L707.0,102.7 L712.2,97.6 L714.6,98.4 L714.4,100.5 L719.2,102.0 L719.6,100.4 L722.2,98.7 L725.6,99.0 L729.8,97.3 L732.2,100.2 L730.4,102.2 L731.4,104.0 L730.2,108.8 L737.1,112.9 L738.0,112.1 L736.8,108.0 L738.7,106.6 L737.4,105.6 L738.5,104.5 L735.7,100.2 L733.9,99.9 L734.9,98.3 L734.0,95.7 L734.7,94.1 L737.1,93.2 L736.7,88.2 L740.7,85.6 L738.3,85.3 L738.8,82.6 L737.3,80.3 L741.0,77.5 L746.6,76.6 L748.1,73.9 L746.6,71.0 L747.2,68.4 L742.6,63.7 L739.1,62.3 L732.8,64.4 L732.0,63.4 L733.2,62.6 L732.0,61.9 L732.9,60.2 L727.0,59.5 L726.8,58.4 L723.0,60.8 L717.6,58.2 L709.4,57.2 L705.9,58.8 L706.8,61.1 L700.6,56.3 L697.8,56.9 L694.4,59.7 L694.3,61.1 L697.3,62.0 L695.4,64.4 L693.8,63.9 L692.7,64.9 L687.4,63.0 L686.8,64.3 L684.5,64.3 L681.8,66.0 L682.1,68.2 L680.2,71.2 L677.8,70.4 L670.8,76.3 L667.1,77.5 L665.6,75.4 L663.2,75.4 L661.2,77.0 L661.1,75.5 L658.8,78.3 L654.4,75.0 L656.1,83.3 L655.0,88.1 L652.9,91.0 L651.7,90.6 L648.9,92.5Z"}, {"name": "Biskra", "ar": "بسكرة", "qte": 856137.0, "nb": 4.0, "d": "M657.8,107.7 L662.9,108.8 L667.0,108.2 L668.0,111.0 L667.2,113.0 L670.0,113.5 L676.3,121.0 L674.8,123.2 L675.8,125.1 L680.7,127.6 L707.7,130.8 L719.8,128.7 L732.7,132.9 L735.9,135.7 L739.6,134.7 L744.1,130.3 L742.8,127.0 L745.3,123.3 L745.3,116.7 L747.2,112.3 L745.3,112.6 L746.3,110.7 L744.0,108.7 L745.0,107.8 L742.4,107.8 L740.6,111.0 L737.1,112.9 L732.6,110.9 L730.1,108.2 L731.4,104.0 L730.4,102.2 L732.2,100.2 L729.4,97.0 L726.4,98.8 L720.8,99.3 L719.2,102.0 L714.4,100.5 L714.6,98.4 L712.2,97.6 L706.9,102.7 L704.9,99.3 L703.1,99.7 L705.1,97.0 L702.9,94.4 L708.2,90.6 L704.0,90.9 L697.6,87.2 L689.3,91.4 L684.2,91.0 L684.9,92.8 L688.2,93.4 L689.7,95.3 L689.2,97.0 L685.1,98.7 L676.1,98.7 L675.3,100.8 L674.0,100.9 L670.6,99.5 L668.3,100.3 L666.7,98.2 L662.1,96.3 L660.8,96.9 L662.2,101.7 L661.6,103.5 L662.8,104.3 L661.6,104.2 L661.2,106.1 L657.8,107.7Z"}, {"name": "El M'Ghair", "ar": "المغير", "qte": 0, "nb": 0, "d": "M670.3,129.4 L673.6,132.0 L671.2,135.4 L679.3,141.8 L677.6,146.4 L674.5,150.5 L672.2,158.1 L674.6,162.0 L675.1,170.7 L676.5,173.8 L674.6,177.6 L713.9,178.0 L713.2,172.6 L710.1,168.9 L713.0,167.1 L712.1,164.4 L712.9,160.6 L710.6,157.8 L710.7,155.1 L712.8,154.2 L713.5,156.1 L716.9,153.6 L713.7,141.7 L708.9,138.5 L709.1,134.1 L707.7,130.8 L680.7,127.6 L675.6,124.6 L673.0,125.8 L674.6,127.0 L670.3,129.4Z"}, {"name": "Touggourt", "ar": "تقرت", "qte": 0, "nb": 0, "d": "M696.1,178.2 L696.7,181.0 L699.7,184.9 L698.0,193.1 L705.0,198.7 L709.4,205.8 L716.2,202.7 L714.7,216.4 L725.2,230.2 L769.6,246.0 L758.0,233.5 L741.8,211.0 L725.6,167.1 L723.5,152.5 L722.7,153.7 L720.6,151.3 L720.7,152.1 L717.6,152.4 L715.7,155.2 L713.6,156.1 L712.8,154.2 L710.7,155.1 L710.6,157.8 L712.9,160.6 L712.1,164.4 L713.0,167.1 L710.1,168.9 L713.2,172.6 L713.9,178.0 L696.1,178.2Z"}, {"name": "El Oued", "ar": "الوادي", "qte": 0, "nb": 0, "d": "M707.7,130.8 L709.1,134.1 L708.9,138.5 L713.7,141.7 L716.9,153.6 L720.6,151.3 L722.7,153.7 L723.5,152.5 L725.6,167.1 L741.8,211.0 L758.0,233.5 L769.5,246.0 L858.1,241.9 L823.8,221.8 L822.2,206.3 L812.2,195.4 L812.2,192.9 L802.0,188.8 L798.5,188.7 L795.8,182.1 L794.4,181.9 L793.8,177.2 L788.9,170.1 L785.4,160.1 L783.6,159.1 L784.7,157.3 L783.4,154.0 L785.3,148.7 L783.8,146.4 L787.9,143.9 L789.7,139.7 L793.2,141.1 L796.7,139.3 L797.3,137.6 L778.8,136.1 L769.4,132.9 L759.3,133.3 L758.7,141.9 L755.1,141.1 L743.7,134.8 L743.8,130.7 L739.6,134.7 L736.5,135.7 L732.7,132.9 L719.8,128.7 L707.7,130.8Z"}, {"name": "Khenchela", "ar": "خنشلة", "qte": 1185740.0, "nb": 6.0, "d": "M733.9,99.8 L735.7,100.2 L738.5,104.5 L737.4,105.6 L738.7,106.6 L736.8,108.0 L737.9,112.0 L740.6,111.0 L742.4,107.8 L745.0,107.8 L744.0,108.7 L746.3,110.7 L745.3,112.6 L747.2,112.3 L745.3,116.7 L745.3,123.3 L742.8,127.0 L744.2,129.9 L743.5,134.6 L755.1,141.1 L758.7,141.9 L759.3,133.3 L769.3,132.9 L771.6,123.4 L776.5,116.9 L777.2,114.1 L775.7,111.1 L777.6,107.4 L776.0,102.9 L773.1,102.6 L771.4,104.4 L770.3,106.9 L771.4,106.6 L771.1,109.6 L769.2,105.5 L772.7,98.9 L775.8,97.5 L779.3,93.0 L777.1,90.0 L779.0,87.9 L777.4,86.7 L778.1,83.7 L777.4,82.1 L784.7,79.6 L781.7,78.1 L780.1,75.2 L780.0,76.2 L778.7,76.2 L779.2,75.2 L776.3,73.3 L775.2,75.9 L772.8,76.4 L773.1,72.4 L769.0,70.5 L768.8,71.6 L764.7,70.9 L762.3,74.6 L758.6,73.6 L759.6,71.7 L758.3,70.6 L748.9,71.5 L746.6,68.5 L748.2,73.8 L746.6,76.6 L741.0,77.5 L737.3,80.3 L738.8,82.6 L738.3,85.3 L740.7,85.7 L736.7,88.2 L737.1,93.2 L734.7,94.1 L734.0,95.7 L734.9,98.3 L733.9,99.8Z"}, {"name": "Tébessa", "ar": "تبسة", "qte": 2079849.0, "nb": 2.0, "d": "M769.2,105.6 L771.0,109.6 L771.4,106.6 L770.3,106.9 L773.0,102.6 L776.0,102.9 L777.5,106.6 L775.7,111.1 L777.1,113.0 L776.8,116.1 L771.6,123.4 L769.3,132.9 L777.7,135.7 L797.3,137.6 L799.6,129.8 L803.3,129.1 L813.8,123.6 L814.8,121.6 L817.3,121.4 L816.8,120.2 L820.2,117.7 L818.2,116.1 L822.3,113.9 L820.3,112.3 L818.4,104.8 L821.8,103.5 L821.9,100.5 L823.9,96.2 L829.6,89.4 L826.4,89.1 L822.7,87.4 L821.7,85.7 L821.8,80.9 L825.3,77.9 L824.0,75.5 L823.8,68.6 L819.4,65.6 L819.7,58.5 L818.8,58.1 L819.7,57.1 L819.0,56.9 L820.6,54.6 L815.8,52.4 L812.4,52.8 L810.0,54.2 L807.1,53.8 L805.5,55.9 L803.9,55.8 L802.1,58.0 L800.0,58.5 L793.9,55.2 L792.8,57.5 L794.5,58.4 L795.5,62.4 L799.2,64.0 L797.3,65.2 L797.5,67.3 L800.2,72.4 L790.7,75.0 L786.0,80.2 L777.4,82.1 L778.1,83.7 L777.4,86.7 L779.0,87.9 L777.1,90.0 L779.3,93.0 L775.8,97.5 L772.7,98.9 L769.2,105.6Z"}, {"name": "Oum El Bouaghi", "ar": "أم الـبـواقي", "qte": 5377149.0, "nb": 7.0, "d": "M717.3,57.9 L723.0,60.8 L726.8,58.4 L727.0,59.5 L732.9,60.2 L732.0,61.9 L733.2,62.6 L732.0,63.4 L732.8,64.4 L737.2,62.5 L741.5,63.3 L746.5,67.2 L748.9,71.5 L758.2,70.6 L759.6,71.7 L758.6,73.6 L762.3,74.6 L764.7,70.9 L768.8,71.6 L769.2,70.6 L773.1,72.4 L772.8,76.4 L775.2,75.9 L776.3,73.3 L779.2,75.2 L778.7,76.3 L780.0,76.2 L780.1,75.2 L780.9,75.8 L781.7,78.1 L783.3,78.2 L784.9,80.5 L790.2,76.5 L790.7,75.0 L800.2,72.4 L797.5,67.3 L797.3,65.2 L799.2,64.0 L795.5,62.4 L794.5,58.4 L791.3,58.2 L791.7,59.9 L790.6,60.2 L791.7,61.4 L785.2,61.5 L785.4,58.8 L779.4,56.8 L779.1,55.3 L775.6,52.1 L775.9,50.2 L774.2,50.0 L773.5,45.6 L770.5,45.8 L768.8,49.0 L762.1,51.4 L759.9,51.0 L760.4,49.2 L757.6,48.1 L758.2,45.7 L749.8,45.3 L747.9,43.0 L745.9,43.5 L745.9,45.7 L740.7,45.8 L739.7,47.8 L737.2,46.6 L738.2,48.1 L735.9,47.4 L735.6,45.4 L734.6,45.1 L735.5,44.3 L733.0,44.6 L730.0,45.8 L729.4,51.0 L726.4,53.8 L724.6,53.5 L725.0,55.0 L723.4,54.0 L719.6,54.3 L717.3,57.9Z"}, {"name": "Souk Ahras", "ar": "سوق أهراس", "qte": 6963739.0, "nb": 3.0, "d": "M771.8,43.9 L773.8,45.6 L774.2,50.0 L775.9,50.2 L775.6,52.1 L779.1,55.3 L779.4,56.8 L785.4,58.7 L784.9,61.1 L786.4,62.0 L791.6,61.4 L790.6,60.2 L791.7,59.9 L791.0,58.5 L793.0,57.7 L794.0,55.1 L800.0,58.5 L802.1,58.0 L803.9,55.8 L805.5,55.9 L807.1,53.8 L810.0,54.2 L812.5,52.8 L815.8,52.4 L820.6,54.7 L820.9,50.7 L823.3,47.9 L821.4,44.2 L823.7,41.4 L822.9,39.8 L825.5,37.8 L824.8,35.7 L826.4,32.7 L823.7,31.0 L819.3,31.4 L814.7,30.0 L810.3,31.4 L808.2,33.7 L807.1,31.9 L807.8,30.4 L806.3,29.8 L800.2,33.0 L797.9,32.1 L797.0,34.4 L799.6,37.2 L798.7,38.0 L793.5,38.1 L788.3,41.8 L785.6,41.2 L779.6,42.7 L773.5,41.4 L771.8,43.9Z"}, {"name": "Guelma", "ar": "قالمة", "qte": 128863.0, "nb": 3.0, "d": "M755.3,31.4 L756.9,34.0 L755.6,35.0 L758.0,36.1 L756.6,37.4 L759.4,37.9 L760.5,40.7 L760.1,43.8 L758.1,44.7 L757.6,48.1 L760.4,49.2 L759.9,51.0 L762.1,51.4 L768.8,49.0 L770.5,45.8 L773.7,45.8 L771.8,43.9 L773.1,41.5 L779.6,42.7 L785.6,41.2 L788.3,41.8 L793.5,38.1 L798.7,38.0 L799.6,37.2 L797.0,34.4 L797.9,32.1 L800.2,33.0 L804.6,30.3 L802.7,26.7 L799.7,25.5 L800.1,26.5 L799.7,26.9 L799.4,25.9 L796.1,26.2 L795.2,22.5 L793.7,22.5 L794.2,21.5 L792.6,20.5 L786.8,23.4 L783.9,21.9 L782.0,22.2 L781.7,20.0 L779.1,20.9 L778.6,22.2 L777.6,20.5 L773.7,21.3 L772.7,20.4 L771.4,22.3 L762.9,24.4 L761.3,26.0 L762.2,28.3 L756.0,29.4 L755.3,31.4Z"}, {"name": "El Tarf", "ar": "الطارف", "qte": 207275.0, "nb": 1.0, "d": "M790.4,20.5 L791.9,21.4 L792.6,20.5 L794.2,21.5 L793.7,22.5 L795.2,22.5 L796.6,26.5 L799.4,25.9 L799.8,26.9 L800.0,25.5 L802.9,26.9 L804.6,30.3 L807.8,30.4 L807.2,32.4 L808.8,33.6 L810.3,31.4 L814.6,30.4 L814.0,28.6 L815.1,27.8 L820.7,26.5 L826.1,22.8 L828.3,22.7 L828.4,20.6 L830.2,18.9 L829.0,16.4 L827.4,15.8 L834.3,15.2 L839.5,12.0 L836.8,11.3 L838.2,8.3 L837.6,7.0 L827.4,9.3 L824.0,7.9 L819.7,8.2 L817.5,6.5 L806.3,11.0 L797.7,11.5 L798.4,12.9 L795.7,12.8 L795.4,15.2 L793.3,14.9 L791.0,16.9 L791.9,18.4 L790.4,20.5Z"}, {"name": "Annaba", "ar": "عنابة", "qte": 9570789.0, "nb": 1.0, "d": "M772.0,0.5 L774.0,2.0 L773.3,3.2 L775.3,6.2 L775.0,7.2 L773.6,6.9 L776.6,9.4 L776.2,12.2 L777.7,15.8 L777.5,17.5 L774.6,18.3 L774.4,20.6 L777.6,20.5 L778.6,22.2 L779.1,20.9 L781.7,20.0 L782.0,22.2 L788.5,23.4 L791.7,19.2 L791.0,16.9 L793.3,14.9 L795.4,15.2 L795.7,12.8 L798.4,12.9 L795.0,9.8 L796.0,8.8 L795.0,7.6 L796.5,5.8 L792.5,6.7 L790.0,5.2 L789.3,6.0 L788.2,6.1 L783.0,2.2 L778.0,2.3 L776.6,1.2 L777.2,0.6 L777.0,0.1 L774.5,1.1 L772.0,0.5ZM789.2,5.9 L789.2,6.0 L789.2,6.0 L789.2,5.9ZM796.4,5.8 L796.4,5.8 L796.4,5.8 L796.4,5.8ZM796.4,5.7 L796.4,5.8 L796.5,5.8 L796.4,5.7ZM796.5,5.7 L796.5,5.8 L796.6,5.7 L796.5,5.7ZM796.6,5.8 L796.5,5.8 L796.6,5.8 L796.6,5.8ZM796.6,5.8 L796.6,5.8 L796.6,5.8 L796.6,5.8Z"}, {"name": "Skikda", "ar": "سكيكدة", "qte": 7832.0, "nb": 1.0, "d": "M721.4,5.0 L723.3,8.0 L722.6,10.5 L726.4,11.2 L727.7,17.5 L734.5,20.4 L733.7,21.8 L731.8,22.1 L732.7,22.7 L732.1,24.7 L739.6,24.9 L742.2,22.4 L742.9,24.9 L748.1,25.9 L752.4,25.3 L750.0,27.2 L750.2,29.9 L749.2,30.3 L752.0,30.6 L752.8,32.0 L755.7,32.3 L756.0,29.4 L762.2,28.3 L761.3,26.0 L762.9,24.4 L771.4,22.3 L772.7,20.4 L774.4,21.1 L774.6,18.3 L777.8,16.6 L776.2,12.2 L776.6,9.4 L774.0,8.1 L773.6,6.9 L775.0,7.2 L775.3,6.2 L773.3,3.2 L774.0,2.0 L772.2,0.5 L766.4,0.3 L770.6,3.1 L769.5,5.6 L766.0,8.2 L762.4,8.0 L754.8,10.0 L752.5,9.3 L752.5,7.5 L750.8,7.3 L750.9,6.3 L742.4,6.8 L737.9,5.3 L737.0,4.5 L738.0,3.5 L735.9,2.5 L736.4,1.6 L733.2,0.0 L726.1,0.9 L722.5,3.0 L721.4,5.0ZM743.9,6.1 L744.0,6.2 L744.0,6.2 L743.9,6.1ZM752.8,8.1 L752.9,8.1 L752.9,8.1 L752.8,8.1ZM752.9,8.1 L752.9,8.1 L752.9,8.1 L752.9,8.1Z"}, {"name": "Mila", "ar": "ميلة", "qte": 44588322.0, "nb": 6.0, "d": "M697.0,25.7 L698.3,27.0 L697.9,30.8 L700.7,32.7 L700.3,35.2 L703.5,36.1 L703.2,38.3 L708.1,42.9 L705.8,43.8 L705.7,47.3 L709.6,48.1 L710.1,52.1 L708.5,53.1 L711.1,55.5 L708.3,57.8 L709.4,57.2 L717.1,58.6 L717.8,55.9 L719.6,54.3 L723.4,54.0 L725.0,55.0 L724.6,53.5 L726.4,53.8 L729.4,51.0 L730.0,45.8 L736.1,44.0 L735.9,41.8 L733.8,40.2 L730.1,40.4 L729.4,38.7 L730.8,37.5 L728.3,36.4 L728.3,35.3 L724.8,35.9 L727.1,32.5 L726.6,28.6 L734.3,27.5 L734.5,24.5 L731.0,25.0 L725.9,23.6 L725.0,22.4 L720.6,24.6 L709.4,22.7 L706.3,25.8 L702.8,26.5 L699.6,25.1 L697.0,25.7Z"}, {"name": "Constantine", "ar": "قسنطينة", "qte": 25502415.0, "nb": 9.0, "d": "M724.8,35.9 L728.3,35.3 L728.3,36.4 L730.8,37.5 L729.4,38.7 L730.1,40.4 L733.6,40.2 L735.9,41.8 L736.1,43.9 L734.6,45.1 L735.6,45.4 L735.9,47.4 L738.1,48.1 L737.2,46.6 L739.7,47.8 L740.7,45.8 L745.9,45.7 L746.6,43.0 L748.0,43.0 L749.8,45.3 L758.0,45.8 L760.6,41.9 L759.4,37.9 L756.5,37.3 L758.0,36.1 L755.6,35.0 L756.9,34.0 L756.1,32.3 L752.8,32.0 L752.0,30.6 L749.3,30.9 L750.0,27.2 L752.4,25.3 L748.1,25.9 L742.9,24.9 L742.3,22.4 L740.8,22.7 L739.6,24.9 L734.5,24.5 L734.4,27.4 L732.1,28.5 L726.7,28.6 L727.1,32.5 L724.8,35.9Z"}, {"name": "Boumerdès", "ar": "بومرداس", "qte": 4781217.0, "nb": 2.0, "d": "M575.5,20.2 L577.2,22.7 L579.2,22.0 L578.0,22.9 L579.1,24.6 L578.1,25.3 L579.2,25.9 L584.4,26.1 L587.6,24.8 L588.7,22.9 L599.7,24.4 L600.3,23.4 L599.3,21.2 L602.6,20.7 L604.5,21.8 L604.2,19.4 L607.3,20.0 L605.5,18.4 L606.5,15.7 L607.8,15.2 L608.9,16.2 L609.4,15.0 L611.6,14.9 L611.7,13.5 L614.9,11.4 L614.7,9.0 L607.5,8.0 L600.2,9.7 L598.0,11.6 L588.8,15.3 L582.1,14.8 L581.5,16.0 L583.0,15.6 L583.0,17.5 L577.7,18.8 L577.0,18.0 L577.2,19.1 L575.5,20.2Z"}]};
+
+/* ---- Palette ---- */
+const C={navy:'#0b2545',blue:'#134074',accent:'#1f6feb',green:'#0f8a5f',greenL:'#19b27a',gold:'#c9a227',red:'#c23b3b',muted:'#6b7a90',line:'#e2e8f1'};
+const SCALE=['#0b2545','#134074','#1f6feb','#3b8fd4','#19b27a','#0f8a5f','#c9a227','#d98f3a','#c23b3b','#8a6bb0','#5a99a8','#b05a7a'];
+
+/* ---- Langue ---- */
+let LANG='fr';
+const T=(fr,ar)=>LANG==='ar'?ar:fr;
+function setLang(lng){
+  LANG=lng;
+  document.documentElement.lang=lng;
+  document.documentElement.dir=lng==='ar'?'rtl':'ltr';
+  document.getElementById('btnFr').classList.toggle('on',lng==='fr');
+  document.getElementById('btnAr').classList.toggle('on',lng==='ar');
+  // textes statiques
+  document.querySelectorAll('[data-fr]').forEach(el=>{
+    const v=el.getAttribute('data-'+lng); if(v!=null)el.textContent=v;
+  });
+  document.querySelectorAll('[data-fr-ph]').forEach(el=>{
+    const v=el.getAttribute('data-'+lng+'-ph'); if(v!=null)el.placeholder=v;
+  });
+  const tt=document.getElementById('topTitle');
+  if(tt&&titles[currentSec])tt.textContent=titles[currentSec][lng];
+  // re-render dynamique (contenu d'abord, sans dépendance librairie)
+  try{buildHero();buildKPIs();buildEvoKPIs();buildPerf();renderTable();buildInsights();buildSim();}catch(e){console.warn(e);}
+  if(typeof Chart!=='undefined'){
+    Chart.defaults.font.family=lng==='ar'?'"Cairo","Segoe UI",sans-serif':'"Segoe UI",Arial,sans-serif';
+    try{drawAll();}catch(e){console.warn(e);}
+  }
+  if(mapInited){mapInited=false;const m=document.getElementById('map');if(m)m.innerHTML='';
+    if(currentSec==='geo')setTimeout(()=>{try{initMap();}catch(e){console.warn(e);}},100);}
+  if(worldMapInited){worldMapInited=false;const wm=document.getElementById('worldMap');if(wm)wm.innerHTML='';
+    if(currentSec==='benchmark')setTimeout(()=>{try{initWorldMap();}catch(e){console.warn(e);}},100);}
+}
+
+/* ---- Formatage (locale selon langue) ---- */
+const loc=()=>LANG==='ar'?'ar-DZ':'fr-FR';
+const fmt=n=>new Intl.NumberFormat(loc()).format(Math.round(n));
+const fmtM=n=>n.toLocaleString(loc(),{maximumFractionDigits:1});
+function shortWil(w){return (w||'').replace(/^\s*\d+\s*-?\s*/,'').trim();}
+function wilName(o){return LANG==='ar'?(o.ar||shortWil(o.wilaya)):shortWil(o.wilaya);}
+function compact(n){
+  if(n>=1e9)return (n/1e9).toLocaleString(loc(),{maximumFractionDigits:2})+' '+T('Md','مليار');
+  if(n>=1e6)return (n/1e6).toLocaleString(loc(),{maximumFractionDigits:1})+' '+T('M','م');
+  if(n>=1e3)return (n/1e3).toLocaleString(loc(),{maximumFractionDigits:0})+' '+T('k','ألف');
+  return fmt(n);
+}
+
+function setChartDefaults(){
+  if(typeof Chart==='undefined')return;
+  Chart.defaults.font.family='"Segoe UI",Arial,sans-serif';
+  Chart.defaults.font.size=12;Chart.defaults.color=C.muted;
+  Chart.defaults.plugins.legend.labels.usePointStyle=true;
+  Chart.defaults.plugins.legend.labels.boxWidth=8;
+  Chart.defaults.plugins.legend.labels.padding=13;
+}
+
+/* ---- Données préparées ---- */
+const K=DASH.kpi;
+const WL=[...DASH.wlait].sort((a,b)=>b.qte-a.qte);          // wilayas par production transformée
+const totalQ=K.qte_total;
+const LAIT=[...DASH.lait].sort((a,b)=>b.qte_M-a.qte_M);     // transformateurs
+const TAILLE=DASH.taille;
+const TS=DASH.ts;
+
+/* ---- Navigation ---- */
+const titles={
+  accueil:{fr:"Vue d'ensemble",ar:"نظرة عامة"},
+  dashboard:{fr:"Tableau de bord exécutif",ar:"لوحة القيادة التنفيذية"},
+  analyse:{fr:"Analyse détaillée",ar:"تحليل مفصّل"},
+  evolution:{fr:"Évolution & souveraineté",ar:"التطور والسيادة"},
+  geo:{fr:"Analyse géographique",ar:"التحليل الجغرافي"},
+  compare:{fr:"Analyse comparative",ar:"التحليل المقارن"},
+  primes:{fr:"Primes & crédit bonifié",ar:"المنح والقرض المدعّم"},
+  benchmark:{fr:"Benchmark international",ar:"المقارنة الدولية"},
+  conclusions:{fr:"Conclusions & recommandations",ar:"الخلاصات والتوصيات"},
+};
+let currentSec='accueil',mapInited=false,worldMapInited=false;
+/* Navigation par DÉLÉGATION : un seul écouteur sur document, robuste quel que soit
+   l'état du DOM ou le chargement des librairies. Ne peut pas être « cassé ». */
+function goToSection(sec){
+  if(!sec||!document.getElementById(sec))return;
+  currentSec=sec;
+  document.querySelectorAll('#nav a').forEach(x=>x.classList.toggle('active',x.dataset.sec===sec));
+  document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===sec));
+  const tt=document.getElementById('topTitle');
+  if(tt&&titles[sec])tt.textContent=titles[sec][LANG];
+  if(sec==='geo'&&!mapInited){setTimeout(()=>{try{initMap();}catch(e){console.warn(e);}},120);mapInited=true;}
+  if(sec==='benchmark'&&!worldMapInited){setTimeout(()=>{try{initWorldMap();}catch(e){console.warn(e);}},120);worldMapInited=true;}
+  if(window.innerWidth<=860)closeMenu();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.addEventListener('click',function(ev){
+  const a=ev.target.closest('#nav a');
+  if(a){ev.preventDefault();goToSection(a.dataset.sec);}
+});
+function toggleMenu(){document.getElementById('sidebar').classList.toggle('open');document.getElementById('overlay').classList.toggle('show');}
+function closeMenu(){document.getElementById('sidebar').classList.remove('open');document.getElementById('overlay').classList.remove('show');}
+
+/* ============================================================
+   HERO + RÉSUMÉ
+   ============================================================ */
+function buildHero(){
+  document.getElementById('h_qte').textContent=compact(K.qte_total)+' '+T('L','ل');
+  document.getElementById('h_lait').textContent=fmt(K.laiteries);
+  document.getElementById('h_elev').textContent=fmt(K.eleveurs);
+  document.getElementById('h_vache').textContent=fmt(K.vaches);
+  const top3=WL.slice(0,3);
+  const part3=(top3.reduce((s,w)=>s+w.qte,0)/totalQ*100).toFixed(1);
+  const topT=LAIT[0],partT=topT.taux.toFixed(1);
+  const integPct=(K.qte_integree/K.qte_total*100).toFixed(0);
+  const collecte2025=TS.rows['Collecte ( Million L)'][6], collecte2019=TS.rows['Collecte ( Million L)'][0];
+  const growth=((collecte2025-collecte2019)/collecte2019*100).toFixed(0);
+  if(LANG==='ar'){
+    document.getElementById('resumeText').innerHTML=
+     `تعبّئ الشعبة <b>${fmt(K.eleveurs)} مربٍّ</b> و<b>${fmt(K.collecteurs)} جامع</b> و<b>${fmt(K.laiteries)} ملبنة</b> عبر <b>46 ولاية</b>، `+
+     `بجمع سنوي قدره <b>${fmtM(K.qte_total/1e6)} مليون لتر</b> (+${growth}% مقارنة بـ2019). يبقى الإنتاج مركّزًا بشدة: `+
+     `الولايات الثلاث الأولى تمثّل <b>${part3}%</b> من الحجم، وملبنة «${topT.laiterie}» وحدها تمتص <b>${partT}%</b>. `+
+     `<b>${integPct}%</b> من المجمّع مُدمج صناعيًا، ويوفّر إدماج نصف الدسم ما يعادل <b>${fmt(K.poudre_economisee)} طن</b> من المسحوق المستورد سنويًا.`;
+  }else{
+    document.getElementById('resumeText').innerHTML=
+     `La filière mobilise <b>${fmt(K.eleveurs)} éleveurs</b>, <b>${fmt(K.collecteurs)} collecteurs</b> et <b>${fmt(K.laiteries)} laiteries</b> à travers <b>46 wilayas</b>, `+
+     `pour une collecte annuelle de <b>${fmtM(K.qte_total/1e6)} millions de litres</b> (+${growth}% vs 2019). La production reste très concentrée : `+
+     `les 3 premières wilayas pèsent <b>${part3}%</b> du volume, et la seule laiterie « ${topT.laiterie} » en absorbe <b>${partT}%</b>. `+
+     `<b>${integPct}%</b> du collecté est intégré à l'industrie, et l'essor du demi-écrémé économise l'équivalent de <b>${fmt(K.poudre_economisee)} tonnes</b> de poudre importée par an.`;
+  }
+}
+
+/* ============================================================
+   KPI CARDS
+   ============================================================ */
+function buildKPIs(){
+  const rdtJour=(TAILLE.reduce((s,t)=>s+t.qte,0)/K.vaches/365);
+  const kpis=[
+   {ic:'🥛',cls:'',val:compact(K.qte_total),unit:T('L','ل'),lbl:T('Production totale collectée','الإنتاج الإجمالي المجمّع'),delta:fmtM(K.qte_total/1e6)+' '+T('M litres / an','مليون لتر/سنة'),dc:'up'},
+   {ic:'🏭',cls:'green',val:fmt(K.laiteries),unit:'',lbl:T('Laiteries actives','ملبنة نشطة'),delta:fmt(K.collecteurs)+' '+T('collecteurs','جامع'),dc:'up'},
+   {ic:'👨‍🌾',cls:'navy',val:fmt(K.eleveurs),unit:'',lbl:T('Éleveurs recensés','مربٍّ محصى'),delta:fmt(K.vaches)+' '+T('vaches','بقرة'),dc:'neu'},
+   {ic:'🔗',cls:'green',val:fmtM(K.qte_integree/1e6),unit:T('M L','م ل'),lbl:T('Quantité intégrée (industrie)','الكمية المُدمجة (الصناعة)'),delta:(K.qte_integree/K.qte_total*100).toFixed(0)+'% '+T('du collecté','من المجمّع'),dc:'up'},
+   {ic:'🥛',cls:'gold',val:fmtM(K.qte_demi/1e6),unit:T('M L','م ل'),lbl:T('Lait demi-écrémé produit','الحليب نصف الدسم المنتج'),delta:(K.qte_demi/K.qte_total*100).toFixed(1)+'% '+T('du total','من المجموع'),dc:'up'},
+   {ic:'📊',cls:'',val:rdtJour.toLocaleString(loc(),{maximumFractionDigits:1}),unit:T('L/v/j','ل/ب/ي'),lbl:T('Rendement moyen / vache / jour','المردود المتوسط / بقرة / يوم'),delta:T('moyenne nationale','المتوسط الوطني'),dc:'neu'},
+   {ic:'💰',cls:'gold',val:fmt(K.poudre_economisee),unit:T('t','طن'),lbl:T('Poudre importée économisée','المسحوق المستورد الموفّر'),delta:T('grâce au demi-écrémé','بفضل نصف الدسم'),dc:'up'},
+   {ic:'🗺️',cls:'navy',val:'46',unit:'',lbl:T('Wilayas productrices','ولاية منتجة'),delta:'Top 3 = '+(WL.slice(0,3).reduce((s,w)=>s+w.qte,0)/totalQ*100).toFixed(0)+'%',dc:'neu'},
+  ];
+  document.getElementById('kpiGrid').innerHTML=kpis.map(k=>`
+    <div class="kpi ${k.cls}">
+      <div class="ic">${k.ic}</div>
+      <div class="val">${k.val}<span class="unit">${k.unit}</span></div>
+      <div class="lbl">${k.lbl}</div>
+      <span class="delta ${k.dc}">${k.dc==='up'?'▲':k.dc==='down'?'▼':'●'} ${k.delta}</span>
+    </div>`).join('');
+}
+function buildEvoKPIs(){
+  const col=TS.rows['Collecte ( Million L)'],cons=TS.rows['Lait de consommation ( Million L)'],imp=TS.rows['Total Importation              (milliers de tonnes)'];
+  const c25=col[6],c19=col[0];
+  const imp23=imp[4];
+  const cards=[
+   {ic:'📈',cls:'green',val:fmtM(c25),unit:T('M L','م ل'),lbl:T('Collecte 2025','الجمع 2025'),delta:'+'+((c25-c19)/c19*100).toFixed(0)+'% '+T('vs 2019','عن 2019'),dc:'up'},
+   {ic:'🥛',cls:'',val:fmtM(cons[6]),unit:T('M L','م ل'),lbl:T('Lait de consommation 2025','حليب الاستهلاك 2025'),delta:T('intégré local','مُدمج محلي'),dc:'up'},
+   {ic:'📦',cls:'gold',val:fmt(imp23),unit:T('k t','ألف طن'),lbl:T('Importations poudre (2023)','استيراد المسحوق (2023)'),delta:T('milliers de tonnes','آلاف الأطنان'),dc:'down'},
+   {ic:'💰',cls:'green',val:fmt(K.poudre_economisee),unit:T('t','طن'),lbl:T('Poudre économisée 2025','المسحوق الموفّر 2025'),delta:'×2.4 '+T('vs 2024','عن 2024'),dc:'up'},
+  ];
+  const el=document.getElementById('kpiEvo');if(el)el.innerHTML=cards.map(k=>`
+    <div class="kpi ${k.cls}"><div class="ic">${k.ic}</div>
+      <div class="val">${k.val}<span class="unit">${k.unit}</span></div>
+      <div class="lbl">${k.lbl}</div>
+      <span class="delta ${k.dc}">${k.dc==='up'?'▲':k.dc==='down'?'▼':'●'} ${k.delta}</span></div>`).join('');
+}
+
+</script>
+<script>
+/* ============================================================
+   GRAPHIQUES
+   ============================================================ */
+const charts={};
+function mk(id,cfg){const el=document.getElementById(id);if(!el)return;if(charts[id])charts[id].destroy();
+  if(LANG==='ar'){cfg.options=cfg.options||{};cfg.options.locale='ar';}
+  charts[id]=new Chart(el,cfg);}
+const gY={grid:{color:C.line},ticks:{callback:v=>compact(v)}};
+const gX={grid:{display:false}};
+
+function chTop(){
+  const t=WL.slice(0,12);
+  mk('cTop',{type:'bar',data:{labels:t.map(wilName),
+    datasets:[{label:T('Litres','لتر'),data:t.map(w=>w.qte),
+      backgroundColor:t.map((_,i)=>i<3?C.green:C.accent),borderRadius:6,maxBarThickness:26}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>compact(c.raw)+' '+T('L','ل')+' ('+(c.raw/totalQ*100).toFixed(1)+'%)'}}},
+      scales:{x:gY,y:{...gX,ticks:{font:{size:11.5}}}}}});
+}
+function chValor(){
+  const labels=[T('Collecté','المجمّع'),T('Intégré industrie','المُدمج صناعيًا'),T('Demi-écrémé','نصف الدسم'),T('Dérivés','المشتقات')];
+  mk('cValor',{type:'bar',data:{labels,
+    datasets:[{data:[K.qte_total/1e6,K.qte_integree/1e6,K.qte_demi/1e6,K.qte_derives/1e6],
+      backgroundColor:[C.navy,C.green,C.greenL,C.accent],borderRadius:7,maxBarThickness:46}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw.toLocaleString(loc(),{maximumFractionDigits:1})+' '+T('M litres','مليون لتر')}}},
+      scales:{x:{grid:{color:C.line},ticks:{callback:v=>v+' '+T('M','م')}},y:gX}}});
+}
+function chConc(){
+  const top5=LAIT.slice(0,5).reduce((s,x)=>s+x.qte_M,0)*1e6;
+  const reste=totalQ-top5;
+  mk('cConc',{type:'doughnut',data:{labels:[T('5 plus grands transformateurs','أكبر 5 محوّلين'),T('Reste des laiteries','باقي الملابن')],
+    datasets:[{data:[top5,reste],backgroundColor:[C.green,C.line],borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'66%',
+      plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>compact(c.raw)+' '+T('L','ل')+' ('+(c.raw/totalQ*100).toFixed(1)+'%)'}}}}});
+}
+function chDemi(){
+  const d=DASH.demi;
+  mk('cDemi',{type:'doughnut',data:{labels:d.map(x=>x.statut==='GIPLAIT'?T('GIPLAIT (public)','جيبلي (عام)'):T('Privées','الخواص')),
+    datasets:[{data:d.map(x=>x.qte_M),backgroundColor:[C.navy,C.gold],borderWidth:2,borderColor:'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'58%',
+      plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>c.raw.toLocaleString(loc(),{maximumFractionDigits:1})+' '+T('M L','م ل')+' ('+DASH.demi[c.dataIndex].taux.toFixed(1)+'%)'}}}}});
+}
+function chTaille(){
+  mk('cTaille',{type:'bar',data:{labels:TAILLE.map(t=>t.classe),
+    datasets:[{label:T('Production (M L)','الإنتاج (م ل)'),data:TAILLE.map(t=>t.qte/1e6),
+      backgroundColor:TAILLE.map((_,i)=>SCALE[i]),borderRadius:7,maxBarThickness:48}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw.toLocaleString(loc(),{maximumFractionDigits:0})+' '+T('M L','م ل')+' ('+TAILLE[c.dataIndex].pct_q.toFixed(1)+'%)'}}},
+      scales:{x:gX,y:{...gY,ticks:{callback:v=>v+' '+T('M','م')}}}}});
+}
+function chTailleMix(){
+  mk('cTailleMix',{type:'bar',data:{labels:TAILLE.map(t=>t.classe),
+    datasets:[
+      {label:T('% éleveurs','% المربّين'),data:TAILLE.map(t=>t.pct_e),backgroundColor:C.accent,borderRadius:5,yAxisID:'y'},
+      {label:T('% production','% الإنتاج'),data:TAILLE.map(t=>t.pct_q),backgroundColor:C.green,borderRadius:5,yAxisID:'y'}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.raw.toFixed(1)+'%'}}},
+      scales:{x:gX,y:{grid:{color:C.line},ticks:{callback:v=>v+'%'}}}}});
+}
+function chRdt(){
+  mk('cRdt',{type:'line',data:{labels:TAILLE.map(t=>t.classe),
+    datasets:[{label:T('Rendement (L/vache/jour)','المردود (ل/بقرة/يوم)'),data:TAILLE.map(t=>t.rdt_jour),
+      borderColor:C.green,backgroundColor:'rgba(15,138,95,.12)',fill:true,tension:.35,
+      pointBackgroundColor:C.green,pointRadius:5,borderWidth:3}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw.toFixed(1)+' '+T('L/vache/jour','ل/بقرة/يوم')}}},
+      scales:{x:gX,y:{grid:{color:C.line},ticks:{callback:v=>v+' L'}}}}});
+}
+function chTransf(){
+  const t=WL.slice(0,12);
+  mk('cTransf',{type:'bar',data:{labels:t.map(wilName),
+    datasets:[{label:T('Part transf. (%)','حصة التحويل (%)'),data:t.map(w=>w.taux),
+      backgroundColor:t.map((_,i)=>i===0?C.gold:i<3?C.green:C.accent),borderRadius:5,maxBarThickness:24}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw.toFixed(1)+'% '+T('de la transformation','من التحويل')}}},
+      scales:{x:{grid:{color:C.line},ticks:{callback:v=>v+'%'}},y:{...gX,ticks:{font:{size:11}}}}}});
+}
+function chScatter(){
+  const pts=WL.filter(w=>w.nb_laiteries&&w.qte).map(w=>({x:w.nb_laiteries,y:w.qte,r:Math.max(5,Math.sqrt(w.qte/1e6)*2.2),w:wilName(w),n:w.nb_laiteries}));
+  mk('cScatter',{type:'bubble',data:{datasets:[{data:pts,backgroundColor:'rgba(31,111,235,.45)',borderColor:C.accent,borderWidth:1}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>{const p=c.raw;return [p.w,T('Laiteries','الملابن')+': '+p.n,T('Transformé','المحوّل')+': '+compact(p.y)+' '+T('L','ل')];}}}},
+      scales:{x:{title:{display:true,text:T('Nombre de laiteries','عدد الملابن')},grid:{color:C.line}},
+        y:{title:{display:true,text:T('Litres transformés','اللترات المحوّلة')},grid:{color:C.line},ticks:{callback:v=>compact(v)}}}}});
+}
+/* --- Évolution --- */
+function chEvoCol(){
+  const yr=TS.years,col=TS.rows['Collecte ( Million L)'],cons=TS.rows['Lait de consommation ( Million L)'];
+  mk('cEvoCol',{type:'line',data:{labels:yr,
+    datasets:[
+      {label:T('Collecte nationale','الجمع الوطني'),data:col,borderColor:C.green,backgroundColor:'rgba(15,138,95,.1)',fill:true,tension:.3,borderWidth:3,pointRadius:4,pointBackgroundColor:C.green},
+      {label:T('Lait de consommation','حليب الاستهلاك'),data:cons,borderColor:C.accent,backgroundColor:'transparent',tension:.3,borderWidth:3,pointRadius:4,pointBackgroundColor:C.accent,borderDash:[5,4]}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.raw==null?'—':c.raw.toLocaleString(loc())+' '+T('M L','م ل'))}}},
+      scales:{x:gX,y:{grid:{color:C.line},ticks:{callback:v=>v+' '+T('M','م')}}}}});
+}
+function chImport(){
+  const yr=TS.years,onil=TS.rows['Dont ONIL'],hors=TS.rows['Dont hors ONIL'];
+  mk('cImport',{type:'bar',data:{labels:yr,
+    datasets:[
+      {label:'ONIL',data:onil,backgroundColor:C.navy,borderRadius:5,stack:'i'},
+      {label:T('Hors ONIL','خارج ONIL'),data:hors,backgroundColor:C.gold,borderRadius:5,stack:'i'}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.raw==null?'—':fmt(c.raw)+' '+T('k t','ألف طن'))}}},
+      scales:{x:{...gX,stacked:true},y:{stacked:true,grid:{color:C.line},ticks:{callback:v=>v+' '+T('k t','ألف طن')}}}}});
+}
+function chEcono(){
+  const yr=TS.years,demi=TS.rows['Demi écréme  ( Million L)'],pdr=TS.rows['Equivalent poudre économiser (tonne)'];
+  mk('cEcono',{type:'bar',data:{labels:yr,
+    datasets:[
+      {type:'bar',label:T('Demi-écrémé (M L)','نصف الدسم (م ل)'),data:demi,backgroundColor:C.greenL,borderRadius:5,yAxisID:'y'},
+      {type:'line',label:T('Poudre économisée (t)','المسحوق الموفّر (طن)'),data:pdr,borderColor:C.gold,backgroundColor:'rgba(201,162,39,.15)',fill:true,tension:.3,borderWidth:3,pointRadius:4,pointBackgroundColor:C.gold,yAxisID:'y1'}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.raw==null?'—':c.raw.toLocaleString(loc(),{maximumFractionDigits:0}))}}},
+      scales:{x:gX,
+        y:{position:LANG==='ar'?'right':'left',grid:{color:C.line},ticks:{callback:v=>v+' '+T('M L','م ل')}},
+        y1:{position:LANG==='ar'?'left':'right',grid:{display:false},ticks:{callback:v=>compact(v)+' t'}}}}});
+}
+/* --- Géo --- */
+function chGeoPie(){
+  const t5=WL.slice(0,5),reste=totalQ-t5.reduce((s,w)=>s+w.qte,0);
+  mk('cGeoPie',{type:'doughnut',data:{labels:[...t5.map(wilName),T('Autres','أخرى')],
+    datasets:[{data:[...t5.map(w=>w.qte),reste],backgroundColor:[...SCALE.slice(0,5),C.line],borderWidth:2,borderColor:'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'58%',
+      plugins:{legend:{position:'bottom',labels:{font:{size:10.5},padding:7}},
+        tooltip:{callbacks:{label:c=>compact(c.raw)+' '+T('L','ل')+' ('+(c.raw/totalQ*100).toFixed(1)+'%)'}}}}});
+  const t5p=(WL.slice(0,5).reduce((s,w)=>s+w.qte,0)/totalQ*100).toFixed(1);
+  const below=WL.filter(w=>w.qte<5e6).length;
+  const gs=document.getElementById('geoStats');
+  if(gs)gs.innerHTML=LANG==='ar'
+    ?`<div style="font-size:13px;color:var(--muted);line-height:1.9"><b style="color:var(--navy)">${t5p}%</b> من التحويل الوطني متركّز في أوّل 5 ولايات.<br><b style="color:var(--navy)">${below}</b> ولاية تحوّل أقل من 5 مليون لتر.</div>`
+    :`<div style="font-size:13px;color:var(--muted);line-height:1.9"><b style="color:var(--navy)">${t5p}%</b> de la transformation est concentrée dans les 5 premières wilayas.<br><b style="color:var(--navy)">${below}</b> wilayas transforment moins de 5 M litres.</div>`;
+}
+function chNbLait(){
+  const t=[...DASH.wlait].sort((a,b)=>b.nb_laiteries-a.nb_laiteries).slice(0,15);
+  mk('cNbLait',{type:'bar',data:{labels:t.map(wilName),
+    datasets:[{label:T('Laiteries','الملابن'),data:t.map(w=>w.nb_laiteries),
+      backgroundColor:t.map((_,i)=>i<3?C.green:C.accent),borderRadius:5,maxBarThickness:22}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>{const w=t[c.dataIndex];return [c.raw+' '+T('laiteries','ملبنة'),compact(w.qte)+' '+T('L transformés','ل محوّلة')];}}}},
+      scales:{x:{grid:{color:C.line}},y:{...gX,ticks:{font:{size:11}}}}}});
+}
+function chLait(){
+  mk('cLait',{type:'bar',data:{labels:LAIT.map(x=>x.laiterie.length>30?x.laiterie.slice(0,28)+'…':x.laiterie),
+    datasets:[{label:T('M litres','مليون لتر'),data:LAIT.map(x=>x.qte_M),
+      backgroundColor:LAIT.map((_,i)=>i===0?C.gold:i<3?C.green:C.accent),borderRadius:5,maxBarThickness:26}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{
+        title:c=>LAIT[c[0].dataIndex].laiterie,
+        label:c=>[c.raw.toLocaleString(loc(),{maximumFractionDigits:1})+' '+T('M L','م ل')+' ('+LAIT[c.dataIndex].taux.toFixed(1)+'%)',T('Wilaya','الولاية')+': '+(LANG==='ar'?LAIT[c.dataIndex].ar_wilaya:LAIT[c.dataIndex].wilaya)]}}},
+      scales:{x:{grid:{color:C.line},ticks:{callback:v=>v+' '+T('M','م')}},y:{...gX,ticks:{font:{size:11}}}}}});
+}
+
+function drawAll(){
+  [chTop,chValor,chConc,chDemi,chTaille,chTailleMix,chRdt,chTransf,chScatter,
+   chEvoCol,chImport,chEcono,chGeoPie,chNbLait,chLait,chBench].forEach(f=>{try{f();}catch(e){console.warn(e);}});
+}
+
+/* ============================================================
+   BENCHMARK INTERNATIONAL — graphique
+   ============================================================ */
+function chBench(){
+  mk('cBench',{type:'bar',
+    data:{labels:[T('Algérie (petits)','الجزائر (صغار)'),T('Tunisie','تونس'),T('Modèle UE/médit.','نموذج أوروبي/متوسطي')],
+      datasets:[{label:T('Rendement (L/vache/jour)','المردود (ل/بقرة/يوم)'),
+        data:[9.8,13.5,27.5],
+        backgroundColor:[C.red,C.gold,C.green],borderRadius:8}]},
+    options:{plugins:{legend:{display:false},
+      title:{display:true,text:T('Rendement laitier comparé — l\'écart n\'est pas climatique','مقارنة مردود الحليب — الفجوة ليست مناخية')}},
+      scales:{y:{beginAtZero:true,title:{display:true,text:T('L / vache / jour','ل / بقرة / يوم')}}}}});
+}
+
+/* ============================================================
+   CARTE MONDIALE — rendement laitier par pays
+   ============================================================ */
+const WORLD_DAIRY=[
+  {fr:"Algérie",ar:"الجزائر",kg:2600,x:512,y:235,r:11,note_fr:"Petits ~9,8 / grands ~12,7 L/j (synthèse Chambre)",note_ar:"صغار ~9.8 / كبار ~12.7 ل/ي (حوصلة الغرفة)",self:true},
+  {fr:"Tunisie",ar:"تونس",kg:3600,x:548,y:222,r:8,note_fr:"≈4 923 L/VL/an, système 5-10 VL (Univ. Liège)",note_ar:"≈4923 ل/بقرة/سنة، نظام 5-10 أبقار"},
+  {fr:"Maroc",ar:"المغرب",kg:3400,x:455,y:238,r:9,note_fr:"Cité pour information régionale",note_ar:"مذكور للإعلام الإقليمي"},
+  {fr:"Égypte",ar:"مصر",kg:2600,x:602,y:262,r:9,note_fr:"Dualisme : grandes fermes intensives + petits troupeaux",note_ar:"ازدواجية: مزارع كبرى + قطعان صغيرة"},
+  {fr:"Turquie",ar:"تركيا",kg:3300,x:620,y:198,r:9,note_fr:"Races locales/améliorées, climat proche",note_ar:"سلالات محلية/محسّنة، مناخ مماثل"},
+  {fr:"France",ar:"فرنسا",kg:7300,x:498,y:168,r:10,note_fr:"Prim'Holstein, ration équilibrée, conseil technique",note_ar:"بريم هولشتاين، حصة متوازنة، إرشاد تقني"},
+  {fr:"Espagne",ar:"إسبانيا",kg:8800,x:462,y:200,r:10,note_fr:"Élevage intensif, climat méditerranéen comme l'Algérie",note_ar:"تربية مكثّفة، مناخ متوسطي كالجزائر"},
+  {fr:"Italie",ar:"إيطاليا",kg:6800,x:528,y:192,r:9,note_fr:"Climat méditerranéen, races performantes",note_ar:"مناخ متوسطي، سلالات عالية الأداء"},
+  {fr:"Israël",ar:"إسرائيل",kg:12000,x:608,y:248,r:8,note_fr:"Record mondial : génétique + nutrition de précision en climat aride",note_ar:"رقم قياسي عالمي: وراثة + تغذية دقيقة في مناخ جاف"},
+  {fr:"Arabie S.",ar:"السعودية",kg:9500,x:660,y:280,r:10,note_fr:"Méga-fermes climatisées (Almarai) en plein désert",note_ar:"مزارع ضخمة مكيّفة (المراعي) في الصحراء"},
+  {fr:"USA",ar:"الو.م.أ",kg:10800,x:175,y:200,r:12,note_fr:"Holstein, systèmes très intensifs",note_ar:"هولشتاين، أنظمة مكثّفة جدًا"},
+];
+function worldFill(kg){
+  if(kg>=9000)return C.navy;
+  if(kg>=6000)return C.blue;
+  if(kg>=4000)return C.accent;
+  if(kg>=3000)return C.greenL;
+  return C.gold;
+}
+function initWorldMap(){
+  const el=document.getElementById('worldMap');
+  if(!el)return;
+  const ar=(LANG==='ar');
+  const dz=WORLD_DAIRY.find(c=>c.self);
+  // fond carte simplifié (continents stylisés) + pastilles proportionnelles
+  let dots=WORLD_DAIRY.map((c,i)=>{
+    const nm=ar?c.ar:c.fr;
+    return `<g class="wdot" data-i="${i}" style="cursor:pointer">
+      <circle cx="${c.x}" cy="${c.y}" r="${c.r}" fill="${c.self?C.red:worldFill(c.kg)}"
+        stroke="#fff" stroke-width="2" opacity="0.92"></circle>
+      <text x="${c.x}" y="${c.y-c.r-4}" text-anchor="middle" font-size="11" font-weight="700"
+        fill="#0B2545" style="font-family:${ar?'Cairo':'Segoe UI'},sans-serif;pointer-events:none">${nm}</text>
+    </g>`;
+  }).join('');
+
+  el.innerHTML=`
+    <svg id="wSvg" viewBox="100 120 620 220" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;display:block">
+      <!-- fond océan -->
+      <rect x="100" y="120" width="620" height="220" fill="#dbe8f4"/>
+      <!-- continents stylisés (formes approximatives, décoratives) -->
+      <g fill="#cfe0d2" stroke="#bcd0c0" stroke-width="1">
+        <!-- Amérique du Nord -->
+        <path d="M120,150 Q160,135 215,150 Q235,180 215,230 Q180,260 150,240 Q120,210 120,150Z"/>
+        <!-- Europe -->
+        <path d="M455,150 Q520,140 545,155 Q560,175 540,195 Q500,205 470,195 Q450,175 455,150Z"/>
+        <!-- Afrique -->
+        <path d="M460,225 Q540,210 610,235 Q650,290 600,330 Q520,340 480,310 Q450,270 460,225Z"/>
+        <!-- Moyen-Orient / Asie ouest -->
+        <path d="M600,190 Q680,180 700,215 Q700,270 660,295 Q620,280 605,245 Q595,215 600,190Z"/>
+      </g>
+      ${dots}
+    </svg>
+    <div id="wTip" style="position:absolute;pointer-events:none;opacity:0;transform:translate(-50%,-130%);
+      background:#0B2545;color:#fff;padding:6px 10px;border-radius:8px;font-size:12px;
+      font-family:${ar?'Cairo':'Segoe UI'},sans-serif;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:5;transition:opacity .12s"></div>`;
+
+  const tip=document.getElementById('wTip');
+  function showCountry(c){
+    const panel=document.getElementById('countryPanel');
+    if(!panel)return;
+    const nm=ar?c.ar:c.fr;
+    const ljour=(c.kg/305).toFixed(1);
+    const ratio=(c.kg/dz.kg);
+    const diff=ratio>=1?`${ratio.toFixed(1)}× ${T('plus que l\'Algérie','أكثر من الجزائر')}`:`${(ratio*100).toFixed(0)}% ${T('du niveau algérien','من المستوى الجزائري')}`;
+    panel.innerHTML=`
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+        <div style="width:44px;height:44px;border-radius:11px;background:${c.self?C.red:worldFill(c.kg)};
+          display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:15px;flex-shrink:0">${ljour}</div>
+        <div>
+          <div style="font-size:18px;font-weight:700;color:var(--navy)">${nm}</div>
+          <div style="font-size:12px;color:var(--muted)">${T('Rendement laitier','مردود الحليب')}</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div style="background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px">
+          <div style="font-size:11px;color:var(--muted)">${T('Par vache / an','لكل بقرة / سنة')}</div>
+          <div style="font-size:19px;font-weight:800;color:var(--navy)">${fmt(c.kg)} ${T('kg','كغ')}</div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px">
+          <div style="font-size:11px;color:var(--muted)">${T('Par vache / jour','لكل بقرة / يوم')}</div>
+          <div style="font-size:19px;font-weight:800;color:var(--green)">~${ljour} ${T('L','ل')}</div>
+        </div>
+      </div>
+      ${c.self?'':`<div style="margin-top:12px;background:rgba(31,111,235,.07);border:1px solid rgba(31,111,235,.18);border-radius:10px;padding:11px 13px">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:2px">${T('Comparaison avec l\'Algérie','مقارنة بالجزائر')}</div>
+        <div style="font-size:15px;font-weight:700;color:var(--accent)">${diff}</div></div>`}
+      <div style="margin-top:12px;font-size:12.5px;color:var(--ink);line-height:1.6">${ar?c.note_ar:c.note_fr}</div>`;
+  }
+  // panneau par défaut = Algérie
+  showCountry(dz);
+
+  const svg=document.getElementById('wSvg');
+  svg.querySelectorAll('.wdot').forEach(g=>{
+    const c=WORLD_DAIRY[+g.getAttribute('data-i')];
+    const nm=ar?c.ar:c.fr;
+    g.addEventListener('mousemove',ev=>{
+      const rect=el.getBoundingClientRect();
+      tip.textContent=`${nm} — ~${(c.kg/305).toFixed(1)} ${T('L/j','ل/ي')}`;
+      tip.style.left=(ev.clientX-rect.left)+'px';
+      tip.style.top=(ev.clientY-rect.top)+'px';
+      tip.style.opacity='1';
+      g.querySelector('circle').setAttribute('opacity','1');
+    });
+    g.addEventListener('mouseleave',()=>{tip.style.opacity='0';g.querySelector('circle').setAttribute('opacity','0.92');});
+    g.addEventListener('click',()=>showCountry(c));
+  });
+
+  const lg=document.getElementById('worldLegend');
+  if(lg){
+    const items=ar
+      ?[[C.red,"الجزائر"],[C.gold,"< 3000 كغ"],[C.greenL,"3-4 ألف"],[C.accent,"4-6 ألف"],[C.blue,"6-9 ألف"],[C.navy,"> 9000 كغ"]]
+      :[[C.red,"Algérie"],[C.gold,"< 3000 kg"],[C.greenL,"3-4 mille"],[C.accent,"4-6 mille"],[C.blue,"6-9 mille"],[C.navy,"> 9000 kg"]];
+    lg.innerHTML=(ar?'<b style="color:var(--navy);margin-inline-end:4px">كغ/بقرة/سنة&nbsp;:</b>':'<b style="color:var(--navy);margin-inline-end:4px">kg/vache/an&nbsp;:</b>')
+      +items.map(it=>`<span class="lg-item"><i style="background:${it[0]};border-radius:50%"></i>${it[1]}</span>`).join('');
+  }
+}
+
+/* ============================================================
+   SIMULATEUR CRÉDIT BONIFIÉ
+   ============================================================ */
+function buildSim(){
+  const dvl=document.getElementById('dvl'),rdtC=document.getElementById('rdtCible'),prixV=document.getElementById('prixV');
+  if(!dvl)return;
+  const el=11368,lact=305,prix=50,taux=0.08,kgP=0.125,usdP=4000;
+  const d=+dvl.value,r=+rdtC.value,pv=+prixV.value;
+  document.getElementById('dvlLabel').textContent=d;
+  document.getElementById('rdtLabel').textContent=r;
+  document.getElementById('prixLabel').textContent=pv.toLocaleString(loc());
+  const vaches=el*d,cout=vaches*pv,prodAdd=vaches*r*lact,recette=prodAdd*prix,bonif=cout*taux,poudre=prodAdd*kgP,devises=poudre/1000*usdP;
+  const f=(x,dec=1)=>x.toLocaleString(loc(),{maximumFractionDigits:dec});
+  document.getElementById('simout').innerHTML=`
+    <div class="kpi"><div class="ic">🐄</div><div class="v">${f(vaches,0)}</div><div class="l">${T('Vaches ajoutées','أبقار مُضافة')}</div></div>
+    <div class="kpi gold"><div class="ic">🏦</div><div class="v">${f(cout/1e9)} ${T('Md','مليار')}</div><div class="l">${T('Capital cheptel (crédit) DA','رأس مال القطيع (قرض) دج')}</div></div>
+    <div class="kpi navy"><div class="ic">💵</div><div class="v">${f(bonif/1e9)} ${T('Md','مليار')}</div><div class="l">${T('Coût budgétaire / an (bonif. 8 %)','الكلفة الميزانياتية/سنة (دعم 8٪)')}</div></div>
+    <div class="kpi green"><div class="ic">🥛</div><div class="v">${f(prodAdd/1e6)} ${T('M','م')}</div><div class="l">${T('Lait additionnel (L/an)','حليب إضافي (ل/سنة)')}</div></div>
+    <div class="kpi"><div class="ic">📈</div><div class="v">${f(recette/1e9)} ${T('Md','مليار')}</div><div class="l">${T('Recette filière DA/an','مداخيل الشعبة دج/سنة')}</div></div>
+    <div class="kpi green"><div class="ic">🌍</div><div class="v">${f(devises/1e6)} ${T('M','م')} $</div><div class="l">${T('Devises économisées (poudre)','عملة موفّرة (المسحوق)')}</div></div>`;
+  const txt = LANG==='ar'
+    ? `مقابل دعم بنحو <b>${f(bonif/1e9)} مليار دج/سنة</b> (مقارنةً بأكثر من 18 مليار دج/سنة من الدعم الحالي)، يولّد هذا السيناريو <b>${f(prodAdd/1e6)} مليون لتر/سنة</b> إضافية ويوفّر <b>~${f(devises/1e6)} مليون دولار/سنة</b> من العملة الصعبة على المسحوق المستورد. رأس المال (${f(cout/1e9)} مليار دج) يُقدَّم كقرض ويُسدَّد من المداخيل الإضافية (${f(recette/1e9)} مليار دج/سنة).`
+    : `Pour une bonification d'environ <b>${f(bonif/1e9)} milliards DA/an</b> (vs &gt; 18 Md DA/an de soutien actuel), ce scénario génère <b>${f(prodAdd/1e6)} millions de litres/an</b> supplémentaires et économise <b>~${f(devises/1e6)} millions USD/an</b> de devises sur la poudre importée. Le capital (${f(cout/1e9)} Md DA) est avancé par crédit et remboursé par les éleveurs grâce aux recettes additionnelles (${f(recette/1e9)} Md DA/an).`;
+  document.getElementById('simConclusion').innerHTML=txt;
+}
+
+</script>
+<script>
+/* ============================================================
+   CARTE
+   ============================================================ */
+function initMap(){
+  const mapEl=document.getElementById('map');
+  if(!mapEl||typeof ALGMAP==='undefined')return;
+  const ar=(LANG==='ar');
+
+  const withProd=ALGMAP.wilayas.filter(w=>w.qte>0);
+  const max=Math.max(...withProd.map(w=>w.qte));
+  // rang de chaque wilaya productrice
+  const ranking=[...withProd].sort((a,b)=>b.qte-a.qte);
+  const rankOf={}; ranking.forEach((w,i)=>rankOf[w.name]=i+1);
+
+  function fillFor(q){
+    if(q<=0) return "#E8EDF3";
+    const r=q/max;
+    if(r>0.55) return C.navy;
+    if(r>0.28) return C.blue;
+    if(r>0.12) return C.accent;
+    if(r>0.04) return "#5B9BD5";
+    if(r>0.012) return C.greenL;
+    return "#9DD8BE";
+  }
+  const W=ALGMAP.w,H=ALGMAP.h;
+  let vminx=1e9,vminy=1e9,vmaxx=-1e9,vmaxy=-1e9;
+  withProd.forEach(w=>{
+    const nums=w.d.match(/-?\d+(?:\.\d+)?/g);
+    for(let k=0;k<nums.length-1;k+=2){const x=+nums[k],y=+nums[k+1];
+      if(x<vminx)vminx=x;if(x>vmaxx)vmaxx=x;if(y<vminy)vminy=y;if(y>vmaxy)vmaxy=y;}
+  });
+  const padX=(vmaxx-vminx)*0.04,padY=(vmaxy-vminy)*0.10;
+  const vbx=Math.max(0,vminx-padX),vby=Math.max(0,vminy-padY);
+  const vbw=Math.min(W-vbx,(vmaxx-vminx)+2*padX),vbh=(vmaxy-vminy)+2*padY;
+
+  let paths="";
+  ALGMAP.wilayas.forEach((w,i)=>{
+    paths+=`<path d="${w.d}" fill="${fillFor(w.qte)}" stroke="#FFFFFF" stroke-width="1.1" `+
+      `data-i="${i}" data-name="${w.name}" `+
+      `style="cursor:pointer;transition:opacity .15s,filter .15s,stroke-width .15s"></path>`;
+  });
+  function pathCentroid(d){
+    const nums=d.match(/-?\d+(\.\d+)?/g).map(Number);
+    let minx=1e9,miny=1e9,maxx=-1e9,maxy=-1e9;
+    for(let k=0;k<nums.length-1;k+=2){const x=nums[k],y=nums[k+1];
+      minx=Math.min(minx,x);maxx=Math.max(maxx,x);miny=Math.min(miny,y);maxy=Math.max(maxy,y);}
+    return {x:(minx+maxx)/2,y:(miny+maxy)/2};
+  }
+  let labels="";
+  ranking.slice(0,6).forEach(w=>{
+    const c=pathCentroid(w.d);const nm=ar?(w.ar||w.name):w.name;
+    labels+=`<text x="${c.x}" y="${c.y}" text-anchor="middle" font-size="12" font-weight="700" `+
+      `fill="#FFFFFF" stroke="#0B2545" stroke-width="2.4" paint-order="stroke" `+
+      `style="font-family:${ar?"Cairo":"Segoe UI"},sans-serif;pointer-events:none">${nm}</text>`;
+  });
+
+  mapEl.innerHTML=
+    `<div style="position:relative;width:100%;height:100%">
+      <svg id="algSvg" viewBox="${vbx.toFixed(0)} ${vby.toFixed(0)} ${vbw.toFixed(0)} ${vbh.toFixed(0)}" preserveAspectRatio="xMidYMid meet"
+           style="width:100%;height:100%;display:block">
+        ${paths}
+        ${labels}
+      </svg>
+      <div id="algTip" style="position:absolute;pointer-events:none;opacity:0;transform:translate(-50%,-130%);
+        background:#0B2545;color:#fff;padding:6px 10px;border-radius:8px;font-size:12px;
+        font-family:${ar?"Cairo":"Segoe UI"},sans-serif;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.25);
+        z-index:5;transition:opacity .12s"></div>
+    </div>`;
+
+  const svg=document.getElementById('algSvg');
+  const tip=document.getElementById('algTip');
+  let selected=null;
+
+  function showPanel(w){
+    const panel=document.getElementById('wilayaPanel');
+    if(!panel)return;
+    const nm=ar?(w.ar||w.name):w.name;
+    if(w.qte<=0){
+      panel.innerHTML=`<div style="text-align:center;padding:30px 10px;color:var(--muted)">
+        <div style="font-size:34px;margin-bottom:8px">📍</div>
+        <div style="font-size:17px;font-weight:700;color:var(--navy)">${nm}</div>
+        <div style="margin-top:8px;font-size:13px">${T('Aucune laiterie recensée dans cette wilaya.','لا توجد ملبنة مُحصاة في هذه الولاية.')}</div>
+      </div>`;
+      return;
+    }
+    const pct=(w.qte/totalQ*100);
+    const rank=rankOf[w.name];
+    const litresParLait = w.nb>0 ? w.qte/w.nb : 0;
+    const barPct=Math.max(3,w.qte/max*100);
+    panel.innerHTML=`
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+        <div style="width:44px;height:44px;border-radius:11px;background:${fillFor(w.qte)};
+          display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:17px;flex-shrink:0">${rank}</div>
+        <div>
+          <div style="font-size:18px;font-weight:700;color:var(--navy)">${nm}</div>
+          <div style="font-size:12px;color:var(--muted)">${T('Rang national','الترتيب الوطني')} : ${rank} / ${ranking.length}</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div style="background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px">
+          <div style="font-size:11px;color:var(--muted)">${T('Production','الإنتاج')}</div>
+          <div style="font-size:19px;font-weight:800;color:var(--navy)">${compact(w.qte)} ${T('L','ل')}</div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px">
+          <div style="font-size:11px;color:var(--muted)">${T('Part nationale','الحصة الوطنية')}</div>
+          <div style="font-size:19px;font-weight:800;color:var(--green)">${pct.toFixed(2)}%</div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px">
+          <div style="font-size:11px;color:var(--muted)">${T('Laiteries','الملابن')}</div>
+          <div style="font-size:19px;font-weight:800;color:var(--navy)">${fmt(w.nb)}</div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px">
+          <div style="font-size:11px;color:var(--muted)">${T('Litres / laiterie','لتر / ملبنة')}</div>
+          <div style="font-size:19px;font-weight:800;color:var(--navy)">${litresParLait>0?compact(litresParLait):'—'}</div>
+        </div>
+      </div>
+      <div style="margin-top:14px">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px">
+          <span>${T('Volume relatif (vs leader)','الحجم النسبي (مقابل الرائد)')}</span><span>${(w.qte/max*100).toFixed(0)}%</span>
+        </div>
+        <div style="height:10px;background:#ece9e0;border-radius:6px;overflow:hidden">
+          <div style="height:100%;width:${barPct}%;background:linear-gradient(90deg,${C.greenL},${C.navy});border-radius:6px;transition:width .5s"></div>
+        </div>
+      </div>`;
+  }
+
+  // panneau par défaut : invite + leader
+  const defaultPanel=()=>{
+    const panel=document.getElementById('wilayaPanel');
+    if(panel)panel.innerHTML=`<div style="text-align:center;padding:24px 10px;color:var(--muted)">
+      <div style="font-size:34px;margin-bottom:8px">👆</div>
+      <div style="font-size:14px">${T('Cliquez sur une wilaya de la carte pour afficher sa fiche détaillée.','انقر على ولاية في الخريطة لعرض بطاقتها المفصّلة.')}</div>
+    </div>`;
+  };
+  defaultPanel();
+
+  svg.querySelectorAll('path').forEach(p=>{
+    const w=ALGMAP.wilayas[+p.getAttribute('data-i')];
+    const nm=ar?(w.ar||w.name):w.name;
+    p.addEventListener('mousemove',ev=>{
+      const rect=mapEl.getBoundingClientRect();
+      tip.textContent = w.qte>0 ? `${nm} — ${compact(w.qte)} ${T('L','ل')}` : `${nm} — ${T('aucune laiterie','لا ملبنة')}`;
+      tip.style.left=(ev.clientX-rect.left)+'px';
+      tip.style.top=(ev.clientY-rect.top)+'px';
+      tip.style.opacity='1';
+      if(p!==selected){p.style.filter='brightness(1.12)';p.style.opacity='0.9';}
+    });
+    p.addEventListener('mouseleave',()=>{
+      tip.style.opacity='0';
+      if(p!==selected){p.style.filter='';p.style.opacity='1';}
+    });
+    p.addEventListener('click',()=>{
+      if(selected){selected.style.stroke='#FFFFFF';selected.style.strokeWidth='1.1';selected.style.filter='';selected.style.opacity='1';}
+      selected=p;
+      p.style.stroke=C.gold;p.style.strokeWidth='2.6';p.style.filter='brightness(1.05)';p.style.opacity='1';
+      showPanel(w);
+    });
+  });
+
+  const lg=document.getElementById('mapLegend');
+  if(lg){
+    const items=ar
+      ?[[C.navy,"مرتفع جدًا"],[C.blue,"مرتفع"],[C.accent,"متوسط"],["#5B9BD5","معتدل"],[C.greenL,"ضعيف"],["#9DD8BE","ضعيف جدًا"],["#E8EDF3","بدون ملبنة"]]
+      :[[C.navy,"Très élevé"],[C.blue,"Élevé"],[C.accent,"Moyen"],["#5B9BD5","Modéré"],[C.greenL,"Faible"],["#9DD8BE","Très faible"],["#E8EDF3","Aucune laiterie"]];
+    lg.innerHTML=(ar?'<b style="color:var(--navy);margin-inline-end:4px">التحويل&nbsp;:</b>':'<b style="color:var(--navy);margin-inline-end:4px">Production&nbsp;:</b>')
+      +items.map(it=>`<span class="lg-item"><i style="background:${it[0]}"></i>${it[1]}</span>`).join('');
+  }
+}
+
+/* ============================================================
+   TOP / BOTTOM PERFORMERS
+   ============================================================ */
+function perfList(arr,el,isTop){
+  const max=Math.max(...arr.map(w=>w.qte));
+  document.getElementById(el).innerHTML=arr.map((w,i)=>`
+    <div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)">
+      <span class="rank-badge ${isTop&&i<3?'top':''}">${i+1}</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:600;font-size:13px;color:var(--navy)">${wilName(w)}</div>
+        <div class="mini-bar" style="width:${Math.max(6,w.qte/max*100)}%"></div>
+      </div>
+      <div style="text-align:${LANG==='ar'?'left':'right'};font-size:12.5px">
+        <b style="color:var(--navy)">${compact(w.qte)} ${T('L','ل')}</b><br>
+        <span style="color:var(--muted);font-size:11px">${(w.qte/totalQ*100).toFixed(1)}%</span>
+      </div>
+    </div>`).join('');
+}
+function buildPerf(){
+  perfList(WL.slice(0,8),'topPerf',true);
+  perfList([...WL].slice(-8).reverse(),'botPerf',false);
+}
+
+/* ============================================================
+   TABLE
+   ============================================================ */
+let sortKey='qte',sortDir='desc';
+function buildTblHead(){
+  const cols=[['#',''],[T('Wilaya','الولاية'),'wilaya'],[T('Production (L)','الإنتاج (ل)'),'qte'],[T('Laiteries','الملابن'),'nb_laiteries'],[T('Part transf.','حصة التحويل'),'taux']];
+  document.getElementById('tblHead').innerHTML=cols.map(c=>`<th ${c[1]?`onclick="sortBy('${c[1]}')"`:''}>${c[0]}</th>`).join('');
+}
+function sortBy(k){if(sortKey===k)sortDir=sortDir==='desc'?'asc':'desc';else{sortKey=k;sortDir='desc';}
+  if(['qte','nb_laiteries','taux'].includes(k))document.getElementById('tblSort').value=k;
+  document.getElementById('tblDir').value=sortDir;renderTable();}
+function renderTable(){
+  buildTblHead();
+  sortKey=document.getElementById('tblSort').value;sortDir=document.getElementById('tblDir').value;
+  const q=(document.getElementById('tblSearch').value||'').toLowerCase();
+  let rows=DASH.wlait.filter(w=>wilName(w).toLowerCase().includes(q)||w.wilaya.toLowerCase().includes(q)||(w.ar||'').includes(q));
+  rows.sort((a,b)=>{let x=a[sortKey],y=b[sortKey];if(sortKey==='wilaya'){x=wilName(a);y=wilName(b);return sortDir==='asc'?x.localeCompare(y):y.localeCompare(x);}
+    return sortDir==='asc'?(x||0)-(y||0):(y||0)-(x||0);});
+  const max=Math.max(...DASH.wlait.map(w=>w.qte));
+  document.getElementById('tblBody').innerHTML=rows.map((w,i)=>`
+    <tr>
+      <td><span class="rank-badge ${i<3&&sortDir==='desc'&&sortKey==='qte'?'top':''}">${i+1}</span></td>
+      <td style="font-weight:600;color:var(--navy)">${wilName(w)}</td>
+      <td><b>${fmt(w.qte)}</b><div class="mini-bar" style="width:${Math.max(4,w.qte/max*100)}%;max-width:120px"></div></td>
+      <td>${fmt(w.nb_laiteries)}</td>
+      <td><b style="color:var(--green)">${(w.taux||0).toFixed(2)}%</b></td>
+    </tr>`).join('');
+}
+function globalSearch(v){if(v.trim()){document.querySelector('[data-sec="compare"]').click();document.getElementById('tblSearch').value=v;renderTable();}}
+
+/* ============================================================
+   CONCLUSIONS
+   ============================================================ */
+function buildInsights(){
+  const t3=WL.slice(0,3),b5=WL.slice(-5);
+  const part3=(t3.reduce((s,w)=>s+w.qte,0)/totalQ*100).toFixed(0);
+  const topT=LAIT[0],giplait=LAIT.find(x=>/GIPLAIT/i.test(x.laiterie));
+  const small=TAILLE.filter(t=>['1 à 5 VL','6 à 10 VL'].includes(t.classe));
+  const smallEpct=small.reduce((s,t)=>s+t.pct_e,0).toFixed(0);
+  const smallQpct=small.reduce((s,t)=>s+t.pct_q,0).toFixed(0);
+  const integ=(K.qte_integree/K.qte_total*100).toFixed(0);
+  const col=TS.rows['Collecte ( Million L)'],growth=((col[6]-col[0])/col[0]*100).toFixed(0);
+  const demiGiplait=DASH.demi[0].taux.toFixed(0);
+
+  const data={
+   constats:{
+    fr:[`Collecte nationale de <b>${fmtM(K.qte_total/1e6)} M litres/an</b>, en hausse de <b>+${growth}%</b> depuis 2019, mais fortement concentrée : <b>${shortWil(t3[0].wilaya)}</b> pèse <b>${t3[0].taux.toFixed(1)}%</b>.`,
+      `Transformation dominée par deux acteurs : « ${topT.laiterie} » (<b>${topT.taux.toFixed(1)}%</b>) et « ${giplait?giplait.laiterie:'GIPLAIT'} » (<b>${giplait?giplait.taux.toFixed(1):'19.6'}%</b>).`,
+      `Tissu d'élevage atomisé : <b>${smallEpct}%</b> des éleveurs ont ≤10 vaches et ne produisent que <b>${smallQpct}%</b> du volume.`,
+      `Le demi-écrémé reste quasi entièrement public : GIPLAIT en assure <b>${demiGiplait}%</b>, le privé n'en couvre que ${(100-demiGiplait)}%.`],
+    ar:[`جمع وطني قدره <b>${fmtM(K.qte_total/1e6)} مليون لتر/سنة</b>، بارتفاع <b>+${growth}%</b> منذ 2019، لكنه مركّز بشدة: <b>${(t3[0].ar||shortWil(t3[0].wilaya))}</b> تمثّل <b>${t3[0].taux.toFixed(1)}%</b>.`,
+      `يهيمن على التحويل فاعلان: «${topT.laiterie}» (<b>${topT.taux.toFixed(1)}%</b>) و«${giplait?giplait.laiterie:'GIPLAIT'}» (<b>${giplait?giplait.taux.toFixed(1):'19.6'}%</b>).`,
+      `نسيج تربية مجزّأ: <b>${smallEpct}%</b> من المربّين يملكون ≤10 أبقار ولا ينتجون سوى <b>${smallQpct}%</b> من الحجم.`,
+      `يبقى نصف الدسم شبه عام بالكامل: جيبلي يضمن <b>${demiGiplait}%</b>، والخواص لا يغطّون سوى ${(100-demiGiplait)}%.`]},
+   opportunites:{
+    fr:[`Marge de productivité : faire converger les petites exploitations (≈9,8 L/v/j) vers les grandes (≈12,6 L/v/j) augmenterait fortement le volume sans accroître le cheptel.`,
+      `Souveraineté laitière : chaque litre de demi-écrémé intégré économise de la poudre importée — déjà <b>${fmt(K.poudre_economisee)} t</b> évitées en 2025.`,
+      `Industrialisation : <b>${integ}%</b> du collecté est intégré ; un appui aux laiteries moyennes renforce la valeur ajoutée locale.`,
+      `Structuration des petits éleveurs en coopératives de collecte avec chaîne du froid mutualisée.`],
+    ar:[`هامش إنتاجي: تقريب المستثمرات الصغيرة (≈9.8 ل/ب/ي) من الكبيرة (≈12.6 ل/ب/ي) يرفع الحجم بقوة دون زيادة القطيع.`,
+      `السيادة في الحليب: كل لتر نصف دسم مُدمج يوفّر مسحوقًا مستوردًا — تمّ تفادي <b>${fmt(K.poudre_economisee)} طن</b> في 2025.`,
+      `التصنيع: <b>${integ}%</b> من المجمّع مُدمج؛ دعم الملابن المتوسطة يعزّز القيمة المضافة المحلية.`,
+      `هيكلة صغار المربّين في تعاونيات جمع مع سلسلة تبريد مشتركة.`]},
+   risques:{
+    fr:[`Concentration géographique : un choc sur le trio de tête menacerait <b>${part3}%</b> de la collecte nationale.`,
+      `Dépendance à deux transformateurs (SOUMMAM + GIPLAIT ≈ 44% du marché), exposant la filière à un risque systémique.`,
+      `Dépendance persistante aux importations de poudre (centaines de milliers de tonnes/an) pesant sur la balance des devises.`,
+      `Wilayas en décrochage (${b5.map(w=>shortWil(w.wilaya)).slice(0,3).join(', ')}…) avec transformation marginale.`],
+    ar:[`التركّز الجغرافي: صدمة على الثلاثي الأول تهدّد <b>${part3}%</b> من الجمع الوطني.`,
+      `التبعية لمحوّلَين (سومام + جيبلي ≈ 44% من السوق)، ما يعرّض الشعبة لخطر نظامي.`,
+      `استمرار التبعية لاستيراد المسحوق (مئات آلاف الأطنان/سنة) يثقل ميزان العملة الصعبة.`,
+      `ولايات متراجعة (${b5.map(w=>(w.ar||shortWil(w.wilaya))).slice(0,3).join('، ')}…) بتحويل هامشي.`]},
+   recommandations:{
+    fr:[`Lancer un <b>plan national de rendement</b> (alimentation, génétique, conduite d'élevage) ciblant les petites exploitations.`,
+      `Accélérer l'<b>intégration du demi-écrémé</b> par le secteur privé pour réduire la facture d'importation de poudre.`,
+      `<b>Diversifier territorialement</b> la transformation en soutenant les wilayas intermédiaires.`,
+      `Mettre en place un <b>pilotage trimestriel</b> par wilaya avec objectifs chiffrés de collecte et d'intégration.`,
+      `Structurer les petits producteurs en <b>coopératives</b> pour mutualiser logistique et accès au marché.`],
+    ar:[`إطلاق <b>مخطط وطني للمردود</b> (التغذية، الوراثة، تسيير التربية) يستهدف المستثمرات الصغيرة.`,
+      `تسريع <b>إدماج نصف الدسم</b> من طرف القطاع الخاص لتخفيض فاتورة استيراد المسحوق.`,
+      `<b>تنويع التحويل إقليميًا</b> بدعم الولايات المتوسطة.`,
+      `إرساء <b>قيادة فصلية</b> حسب الولاية بأهداف مرقّمة للجمع والإدماج.`,
+      `هيكلة صغار المنتجين في <b>تعاونيات</b> لتقاسم اللوجستيك والنفاذ إلى السوق.`]},
+  };
+  const set=(id)=>{document.getElementById(id).innerHTML=data[id][LANG].map(x=>`<li>${x}</li>`).join('');};
+  ['constats','opportunites','risques','recommandations'].forEach(set);
+}
+
+/* ============================================================
+   EXPORTS
+   ============================================================ */
+function exportExcel(){
+  const wb=XLSX.utils.book_new();
+  const rows=WL.map((w,i)=>({[T('Rang','الترتيب')]:i+1,[T('Wilaya','الولاية')]:LANG==='ar'?(w.ar||w.wilaya):w.wilaya,
+    [T('Production (L)','الإنتاج (ل)')]:w.qte,[T('Laiteries','الملابن')]:w.nb_laiteries,[T('Part transf. (%)','حصة التحويل (%)')]:+(w.taux||0).toFixed(2)}));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),T('Wilayas','الولايات').slice(0,28));
+  const lr=LAIT.map((x,i)=>({[T('Rang','الترتيب')]:i+1,[T('Wilaya','الولاية')]:x.wilaya,[T('Laiterie','الملبنة')]:x.laiterie,[T('Production (M L)','الإنتاج (م ل)')]:x.qte_M,[T('Part (%)','الحصة (%)')]:+x.taux.toFixed(2)}));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(lr),T('Transformateurs','المحوّلون').slice(0,28));
+  const ts=TS.years.map((y,i)=>{const o={[T('Année','السنة')]:y};Object.keys(TS.rows).forEach(k=>o[k]=TS.rows[k][i]);return o;});
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(ts),T('Evolution','التطور').slice(0,28));
+  XLSX.writeFile(wb,'filiere_lait_'+LANG+'.xlsx');
+}
+async function exportPDF(ev){
+  const {jsPDF}=window.jspdf;const btn=ev?ev.target:null;const orig=btn?btn.innerHTML:'';if(btn)btn.innerHTML='⏳';
+  const pdf=new jsPDF('p','mm','a4');const W_=210,H_=297;
+  pdf.setFillColor(11,37,69);pdf.rect(0,0,W_,H_,'F');
+  pdf.setTextColor(255);pdf.setFontSize(13);pdf.text(T('SYNTHESE NATIONALE - FILIERE LAIT','National Dairy Synthesis'),20,60);
+  pdf.setFontSize(22);pdf.setFont(undefined,'bold');
+  pdf.text(T('Tableau de Bord Executif','Executive Dashboard'),20,80);pdf.text(T('Production Laitiere Nationale','National Dairy Production'),20,92);
+  pdf.setFont(undefined,'normal');pdf.setFontSize(11);pdf.setTextColor(180,200,230);
+  pdf.text([fmtM(K.qte_total/1e6).replace(/\u00a0/g,' ')+' M L/an  -  '+K.laiteries+' laiteries  -  46 wilayas',
+    new Date().toLocaleDateString('fr-FR')],20,115);
+  const secs=['dashboard','analyse','evolution','geo','compare','conclusions'];
+  const active=document.querySelector('.section.active').id;
+  for(const id of secs){
+    document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if(id==='geo'&&!mapInited){initMap();mapInited=true;}
+    await new Promise(r=>setTimeout(r,id==='geo'?800:380));
+    const canvas=await html2canvas(document.getElementById(id),{scale:1.4,backgroundColor:'#eef2f7',useCORS:true,logging:false});
+    const w=W_-20;const ph=H_-26;let off=0,first=true;const pageCH=canvas.width*ph/w;
+    while(off<canvas.height){
+      const c2=document.createElement('canvas');c2.width=canvas.width;c2.height=Math.min(pageCH,canvas.height-off);
+      c2.getContext('2d').drawImage(canvas,0,off,canvas.width,c2.height,0,0,canvas.width,c2.height);
+      pdf.addPage();pdf.setFillColor(238,242,247);pdf.rect(0,0,W_,H_,'F');
+      if(first){pdf.setTextColor(11,37,69);pdf.setFontSize(13);pdf.setFont(undefined,'bold');pdf.text(titles[id].fr,10,14);}
+      pdf.addImage(c2.toDataURL('image/jpeg',0.9),'JPEG',10,first?20:10,w,c2.height*w/canvas.width);
+      off+=c2.height;first=false;
+    }
+  }
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById(active).classList.add('active');
+  pdf.save('filiere_lait_dashboard.pdf');if(btn)btn.innerHTML=orig;
+}
+window.addEventListener('resize',()=>{Object.values(charts).forEach(c=>{if(c&&c.resize)c.resize();});});
+
+/* ============================================================
+   INIT — robuste, tolérante aux erreurs et au chargement CDN
+   ============================================================ */
+/* 1) Le contenu HTML/texte ne dépend d'AUCUNE librairie : on l'affiche tout de suite. */
+function initContent(){
+  try{ buildHero(); }catch(e){ console.warn('hero',e); }
+  try{ buildKPIs(); }catch(e){ console.warn('kpi',e); }
+  try{ buildEvoKPIs(); }catch(e){ console.warn('evokpi',e); }
+  try{ buildPerf(); }catch(e){ console.warn('perf',e); }
+  try{ renderTable(); }catch(e){ console.warn('table',e); }
+  try{ buildInsights(); }catch(e){ console.warn('insights',e); }
+  try{
+    buildSim();
+    ['dvl','rdtCible','prixV'].forEach(id=>{
+      const s=document.getElementById(id);
+      if(s)s.addEventListener('input',buildSim);
+    });
+  }catch(e){ console.warn('sim',e); }
+}
+
+/* 2) Les graphiques dépendent de Chart.js : on attend qu'il soit prêt, avec retries. */
+function initCharts(attempt){
+  attempt=attempt||0;
+  if(typeof Chart!=='undefined'){
+    try{ setChartDefaults(); drawAll(); }catch(e){ console.warn('charts',e); }
+    return;
+  }
+  if(attempt<40){ setTimeout(()=>initCharts(attempt+1),150); return; } // ~6s d'attente max
+  // Chart.js indisponible : on prévient l'utilisateur dans chaque zone de graphique
+  document.querySelectorAll('.chart-wrap').forEach(w=>{
+    w.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100%;'+
+      'color:var(--muted);font-size:13px;text-align:center;padding:20px">'+
+      T('Les graphiques nécessitent une connexion Internet pour se charger (Chart.js).',
+        'تتطلب الرسوم البيانية اتصالاً بالإنترنت للتحميل (Chart.js).')+'</div>';
+  });
+}
+
+/* 3) Lancement : le contenu d'abord, puis les graphiques quand prêts. */
+function boot(){
+  initContent();
+  initCharts();
+}
+if(document.readyState==='loading'){
+  document.addEventListener('DOMContentLoaded',boot);
+}else{
+  boot();
+}
+/* filet de sécurité : re-tente le contenu une fois la page entièrement chargée */
+window.addEventListener('load',()=>{ if(!document.querySelector('#kpiGrid .kpi')){ initContent(); } initCharts(); });
+</script>
+</body>
+</html>
